@@ -1,5 +1,4 @@
 const ACCESS_CODE = "1892651";
-const ACCESS_STORAGE_KEY = "tspnAccessGranted";
 
 const players = [
   {
@@ -92,13 +91,6 @@ const formatDecimal = (value) => {
     return value.toString();
   }
   return value.toFixed(2);
-};
-
-const formatStat = (label, value) => {
-  const row = document.createElement("div");
-  row.className = "stat-row";
-  row.innerHTML = `<span>${label}</span><span>${value}</span>`;
-  return row;
 };
 
 const renderHome = () => {
@@ -276,11 +268,6 @@ const stripItem = (label, value) => {
 };
 
 const initAccessGate = () => {
-  const hasAccess = localStorage.getItem(ACCESS_STORAGE_KEY) === "true";
-  if (hasAccess) {
-    return;
-  }
-
   document.body.classList.add("access-locked");
 
   const overlay = document.createElement("div");
@@ -319,7 +306,6 @@ const initAccessGate = () => {
     event.preventDefault();
     const value = input.value.trim();
     if (value === ACCESS_CODE) {
-      localStorage.setItem(ACCESS_STORAGE_KEY, "true");
       document.body.classList.remove("access-locked");
       overlay.remove();
       return;
