@@ -1,9 +1,12 @@
 const ACCESS_CODE = "1892651";
 const ACCESS_SESSION_KEY = "tspnAccessSession";
 const ADMIN_CODE = "980827";
+const GROQ_API_KEY = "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";
+const GROQ_MODEL = "llama-3.1-70b-versatile";
 
 const PLAYERS_STORAGE_KEY = "tspnPlayers";
 const RECORDS_STORAGE_KEY = "tspnRecords";
+const RATINGS_STORAGE_KEY = "tspnRatings";
 
 let players = [
   {
@@ -91,6 +94,8 @@ let records = {
   },
 };
 
+let ratings = {};
+
 const formatDecimal = (value) => {
   if (Number.isInteger(value)) {
     return value.toString();
@@ -114,6 +119,13 @@ const loadStoredData = () => {
         records = parsed;
       }
     }
+    const storedRatings = sessionStorage.getItem(RATINGS_STORAGE_KEY);
+    if (storedRatings) {
+      const parsed = JSON.parse(storedRatings);
+      if (parsed && typeof parsed === "object") {
+        ratings = parsed;
+      }
+    }
   } catch (error) {
     console.warn("Failed to load stored data", error);
   }
@@ -122,6 +134,7 @@ const loadStoredData = () => {
 const storeData = () => {
   sessionStorage.setItem(PLAYERS_STORAGE_KEY, JSON.stringify(players));
   sessionStorage.setItem(RECORDS_STORAGE_KEY, JSON.stringify(records));
+  sessionStorage.setItem(RATINGS_STORAGE_KEY, JSON.stringify(ratings));
 };
 
 const updateRecordsFromPlayers = (parsedRecords = {}) => {
@@ -321,6 +334,124 @@ const stripItem = (label, value) => {
   return item;
 };
 
+const clampRating = (value) => {
+  if (Number.isNaN(value)) {
+    return 0;
+  }
+  return Math.min(10, Math.max(0, value));
+};
+
+const formatRating = (value) => clampRating(value).toFixed(1);
+
+const renderRatings = () => {
+  const grid = document.getElementById("ratings-grid");
+  const status = document.getElementById("rating-status");
+  if (!grid) {
+    return;
+  }
+  grid.innerHTML = "";
+  const hasRatings = Object.keys(ratings).length > 0;
+  if (status) {
+    status.textContent = hasRatings
+      ? "Ratings generated from the latest CSV upload."
+      : "Upload a CSV to generate ratings.";
+  }
+
+  players.forEach((player) => {
+    const playerRating = ratings[player.name] || { batting: 0, bowling: 0 };
+    const battingValue = formatRating(playerRating.batting);
+    const bowlingValue = formatRating(playerRating.bowling);
+    const card = document.createElement("article");
+    card.className = "rating-card";
+    card.innerHTML = `
+      <div class="rating-header">
+        <h3>${player.name}</h3>
+        <div class="rating-number">${battingValue}</div>
+      </div>
+      <div class="rating-row">
+        <span class="rating-label">Batting rating</span>
+        <div class="rating-bar">
+          <div class="rating-fill" style="width: ${Number(battingValue) * 10}%"></div>
+        </div>
+      </div>
+      <div class="rating-row">
+        <span class="rating-label">Bowling rating</span>
+        <div class="rating-bar">
+          <div class="rating-fill" style="width: ${Number(bowlingValue) * 10}%"></div>
+        </div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+};
+
+const requestGroqRating = async (player) => {
+  const payload = {
+    model: GROQ_MODEL,
+    temperature: 0,
+    response_format: { type: "json_object" },
+    messages: [
+      {
+        role: "system",
+        content:
+          "You rate cricket players. Return strict JSON only. Ratings must be numbers from 0.0 to 10.0 with one decimal place.",
+      },
+      {
+        role: "user",
+        content: `Provide battingRating and bowlingRating for this player based only on the stats. Output JSON: { "battingRating": number, "bowlingRating": number }.
+
+Player stats:
+Name: ${player.name}
+Runs: ${player.runs}
+Innings: ${player.innings}
+Average: ${player.average}
+Balls Faced: ${player.ballsFaced}
+Strike Rate: ${player.strikeRate}
+Balls Bowled: ${player.ballsBowled}
+Wickets Taken: ${player.wickets}
+Runs Given: ${player.runsGiven}
+Economy: ${player.economy}
+Half-Centuries: ${player.halfCenturies}
+Centuries: ${player.centuries}`,
+      },
+    ],
+  };
+
+  const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${GROQ_API_KEY}`,
+    },
+    body: JSON.stringify(payload),
+  });
+
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data?.error?.message || "Groq API error");
+  }
+  const message = data?.choices?.[0]?.message?.content || "";
+  const parsed = JSON.parse(message);
+  return {
+    batting: clampRating(Number(parsed.battingRating)),
+    bowling: clampRating(Number(parsed.bowlingRating)),
+  };
+};
+
+const generateRatings = async () => {
+  ratings = {};
+  for (const player of players) {
+    try {
+      const rating = await requestGroqRating(player);
+      ratings[player.name] = rating;
+    } catch (error) {
+      ratings[player.name] = { batting: 0, bowling: 0 };
+      console.error("Rating failed", player.name, error);
+    }
+  }
+  storeData();
+};
+
 const parseCsvRows = (text) => {
   const rows = [];
   let row = [];
@@ -507,9 +638,12 @@ const handleCsvUpload = () => {
         records.purpleCap = parsedRecords.purpleCap;
       }
 
+      uploadStatus.textContent = "Generating ratings...";
+      await generateRatings();
       storeData();
       renderPlayers();
-      uploadStatus.textContent = "Stats updated from CSV.";
+      renderRatings();
+      uploadStatus.textContent = "Stats and ratings updated from CSV.";
     } catch (error) {
       const message = error?.message ? `Failed to read CSV: ${error.message}` :
         "Failed to read CSV. Please try another file.";
@@ -590,5 +724,8 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   if (page === "records") {
     renderRecords();
+  }
+  if (page === "ratings") {
+    renderRatings();
   }
 });

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TSPN Cricinfo | Ratings</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Sans:wght@300;400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-page="ratings">
+    <header class="site-header">
+      <div class="brand">
+        <span class="brand-mark">TSPN</span>
+        <div class="brand-text">
+          <span class="brand-title">Cricinfo</span>
+          <span class="brand-tag">Community Cricket Hub</span>
+        </div>
+      </div>
+      <nav class="nav">
+        <a class="nav-link" href="index.html">Home</a>
+        <a class="nav-link" href="players.html">Players</a>
+        <a class="nav-link" href="records.html">Records</a>
+        <a class="nav-link is-active" href="ratings.html">Ratings</a>
+        <a class="nav-link" href="about.html">About</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="section">
+        <div class="section-header">
+          <h1>AI player ratings</h1>
+          <p>
+            Batting and bowling ratings are generated after each CSV upload and scored
+            from 0.0 to 10.0.
+          </p>
+        </div>
+        <div class="rating-status" id="rating-status"></div>
+        <div class="rating-grid" id="ratings-grid"></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>Made for the TSPN community. Ratings powered by Groq.</p>
+    </footer>
+
+    <script src="script.js"></script>
+  </body>
+</html>

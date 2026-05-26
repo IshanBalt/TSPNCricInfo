@@ -379,6 +379,68 @@ main {
   font-size: 0.85rem;
 }
 
+.rating-status {
+  font-weight: 600;
+  margin-bottom: 1rem;
+  color: rgba(18, 18, 18, 0.7);
+}
+
+.rating-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1.2rem;
+}
+
+.rating-card {
+  background: white;
+  border-radius: 1.2rem;
+  padding: 1.2rem;
+  border: 1px solid var(--tspn-border);
+  box-shadow: 0 14px 30px rgba(18, 18, 18, 0.08);
+  display: grid;
+  gap: 0.8rem;
+}
+
+.rating-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.rating-number {
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: var(--tspn-red);
+}
+
+.rating-row {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.rating-label {
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font-size: 0.65rem;
+  color: rgba(18, 18, 18, 0.6);
+  font-weight: 600;
+}
+
+.rating-bar {
+  height: 10px;
+  background: rgba(18, 18, 18, 0.1);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.rating-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #d81f26, #f2b705);
+  width: 0;
+  transition: width 0.4s ease;
+}
+
 .upload-card {
   background: white;
   border-radius: 1.2rem;
