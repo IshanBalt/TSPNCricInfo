@@ -1,6 +1,8 @@
 const ACCESS_CODE = "1892651";
 const ACCESS_SESSION_KEY = "tspnAccessSession";
 const ADMIN_CODE = "980827";
+const GROQ_API_KEY = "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";
+const GROQ_MODEL = "llama-3.1-70b-versatile";
 
 const PLAYERS_STORAGE_KEY = "tspnPlayers";
 const RECORDS_STORAGE_KEY = "tspnRecords";
@@ -389,6 +391,55 @@ const parseRecordsFromPdfText = (text) => {
   };
 };
 
+const extractJson = (value) => {
+  if (!value) {
+    return null;
+  }
+  const trimmed = value.trim();
+  if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
+    return trimmed;
+  }
+  const match = trimmed.match(/\{[\s\S]*\}/);
+  return match ? match[0] : null;
+};
+
+const parseWithGroq = async (text) => {
+  const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${GROQ_API_KEY}`,
+    },
+    body: JSON.stringify({
+      model: GROQ_MODEL,
+      temperature: 0,
+      response_format: { type: "json_object" },
+      messages: [
+        {
+          role: "system",
+          content:
+            "You extract cricket stats from text and return strict JSON only. No markdown.",
+        },
+        {
+          role: "user",
+          content: `Parse this PDF text into JSON with this schema: { "players": [{ "name": string, "runs": number, "innings": number, "average": number, "ballsFaced": number, "strikeRate": number, "ballsBowled": number, "wickets": number, "runsGiven": number, "economy": number, "halfCenturies": number, "centuries": number }], "records": { "highestTotal": { "value": string, "player": string }, "orangeCap": string, "purpleCap": string, "lowestTotal": { "value": string, "player": string } } }. Only use data present in the text.\n\nPDF TEXT:\n${text}`,
+        },
+      ],
+    }),
+  });
+
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data?.error?.message || "Groq API error");
+  }
+  const message = data?.choices?.[0]?.message?.content || "";
+  const jsonText = extractJson(message);
+  if (!jsonText) {
+    throw new Error("Groq response did not include JSON");
+  }
+  return JSON.parse(jsonText);
+};
+
 const handlePdfUpload = () => {
   const uploadInput = document.getElementById("pdf-upload");
   const uploadStatus = document.getElementById("pdf-status");
@@ -444,14 +495,14 @@ const handlePdfUpload = () => {
         fullText += `${pageText}\n`;
       }
 
-      const parsedPlayers = parsePlayersFromPdfText(fullText);
-      if (!parsedPlayers) {
-        uploadStatus.textContent = "Could not find the player table in this PDF.";
+      uploadStatus.textContent = "Parsing with Groq...";
+      const groqResult = await parseWithGroq(fullText);
+      if (!groqResult?.players || groqResult.players.length === 0) {
+        uploadStatus.textContent = "Groq did not return player stats.";
         return;
       }
-
-      const parsedRecords = parseRecordsFromPdfText(fullText);
-      players = parsedPlayers;
+      players = groqResult.players;
+      const parsedRecords = groqResult.records || {};
       updateRecordsFromPlayers(parsedRecords);
       if (parsedRecords.orangeCap) {
         records.orangeCap = parsedRecords.orangeCap;
