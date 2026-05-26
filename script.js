@@ -1,4 +1,5 @@
 const ACCESS_CODE = "1892651";
+const ACCESS_SESSION_KEY = "tspnAccessSession";
 const ADMIN_CODE = "980827";
 
 const PLAYERS_STORAGE_KEY = "tspnPlayers";
@@ -519,6 +520,11 @@ const handleCsvUpload = () => {
 };
 
 const initAccessGate = () => {
+  const hasSessionAccess = sessionStorage.getItem(ACCESS_SESSION_KEY) === "true";
+  if (hasSessionAccess) {
+    return;
+  }
+
   document.body.classList.add("access-locked");
 
   const overlay = document.createElement("div");
@@ -557,6 +563,7 @@ const initAccessGate = () => {
     event.preventDefault();
     const value = input.value.trim();
     if (value === ACCESS_CODE) {
+      sessionStorage.setItem(ACCESS_SESSION_KEY, "true");
       document.body.classList.remove("access-locked");
       overlay.remove();
       return;
