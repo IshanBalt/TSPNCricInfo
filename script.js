@@ -323,74 +323,6 @@ const stripItem = (label, value) => {
   return item;
 };
 
-const parsePlayersFromPdfText = (text) => {
-  const lines = text
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean);
-  const headerIndex = lines.findIndex((line) =>
-    line.toLowerCase().startsWith("player runs innings played")
-  );
-  if (headerIndex === -1) {
-    return null;
-  }
-
-  const parsedPlayers = [];
-  for (let i = headerIndex + 1; i < lines.length; i += 1) {
-    const line = lines[i];
-    if (line.toUpperCase().includes("HIGHEST TOTAL")) {
-      break;
-    }
-    const tokens = line.split(/\s+/);
-    if (tokens.length < 12) {
-      continue;
-    }
-    const name = tokens[0];
-    const stats = tokens.slice(1, 12).map(Number);
-    if (stats.some((value) => Number.isNaN(value))) {
-      continue;
-    }
-    parsedPlayers.push({
-      name,
-      runs: stats[0],
-      innings: stats[1],
-      average: stats[2],
-      ballsFaced: stats[3],
-      strikeRate: stats[4],
-      ballsBowled: stats[5],
-      wickets: stats[6],
-      runsGiven: stats[7],
-      economy: stats[8],
-      halfCenturies: stats[9],
-      centuries: stats[10],
-    });
-  }
-
-  return parsedPlayers.length > 0 ? parsedPlayers : null;
-};
-
-const parseRecordsFromPdfText = (text) => {
-  const normalized = text.replace(/\s+/g, " ").trim();
-  const recordMatch = normalized.match(
-    /HIGHEST TOTAL\s+ORANGE CAP\s+PURPLE CAP\s+LOWEST TOTAL\s+([0-9*()]+)\s+([A-Za-z]+)\s+([A-Za-z]+)\s+([A-Za-z]+)\s+([0-9*()]+)\s+([A-Za-z]+)/i
-  );
-  if (!recordMatch) {
-    return {};
-  }
-  return {
-    highestTotal: {
-      value: recordMatch[1],
-      player: recordMatch[2],
-    },
-    orangeCap: recordMatch[3],
-    purpleCap: recordMatch[4],
-    lowestTotal: {
-      value: recordMatch[5],
-      player: recordMatch[6],
-    },
-  };
-};
-
 const extractJson = (value) => {
   if (!value) {
     return null;
@@ -418,11 +350,11 @@ const parseWithGroq = async (text) => {
         {
           role: "system",
           content:
-            "You extract cricket stats from text and return strict JSON only. No markdown.",
+            "You extract cricket stats from CSV text and return strict JSON only. No markdown. Always return valid JSON with numeric values as numbers.",
         },
         {
           role: "user",
-          content: `Parse this PDF text into JSON with this schema: { "players": [{ "name": string, "runs": number, "innings": number, "average": number, "ballsFaced": number, "strikeRate": number, "ballsBowled": number, "wickets": number, "runsGiven": number, "economy": number, "halfCenturies": number, "centuries": number }], "records": { "highestTotal": { "value": string, "player": string }, "orangeCap": string, "purpleCap": string, "lowestTotal": { "value": string, "player": string } } }. Only use data present in the text.\n\nPDF TEXT:\n${text}`,
+          content: `Parse this CSV text into JSON with this schema: { "players": [{ "name": string, "runs": number, "innings": number, "average": number, "ballsFaced": number, "strikeRate": number, "ballsBowled": number, "wickets": number, "runsGiven": number, "economy": number, "halfCenturies": number, "centuries": number }], "records": { "highestTotal": { "value": string, "player": string }, "orangeCap": string, "purpleCap": string, "lowestTotal": { "value": string, "player": string } } }.\n\nInstructions:\n- The CSV includes a header row starting with: Player,Runs,Innings Played,Average,Balls Faced,Strike Rate,Balls Bowled,Wickets Taken,Runs Given,Economy,Half-Centuries,Centuries.\n- Ignore blank rows and non-data rows before the header.\n- The player table ends before the records section (row containing HIGHEST TOTAL).\n- Preserve player order as in the CSV.\n- Convert numeric fields to numbers, not strings.\n- Records are in the rows after the HIGHEST TOTAL line. Extract highestTotal value and player, orangeCap player, purpleCap player, and lowestTotal value and player.\n- Only use data present in the CSV.\n\nCSV TEXT:\n${text}`,
         },
       ],
     }),
@@ -440,9 +372,9 @@ const parseWithGroq = async (text) => {
   return JSON.parse(jsonText);
 };
 
-const handlePdfUpload = () => {
-  const uploadInput = document.getElementById("pdf-upload");
-  const uploadStatus = document.getElementById("pdf-status");
+const handleCsvUpload = () => {
+  const uploadInput = document.getElementById("csv-upload");
+  const uploadStatus = document.getElementById("csv-status");
   const adminInput = document.getElementById("admin-code");
   const adminButton = document.getElementById("admin-unlock");
   if (!uploadInput) {
@@ -452,7 +384,7 @@ const handlePdfUpload = () => {
   const setUploadEnabled = (enabled) => {
     uploadInput.disabled = !enabled;
     if (uploadStatus && enabled) {
-      uploadStatus.textContent = "Admin verified. You can upload a PDF.";
+      uploadStatus.textContent = "Admin verified. You can upload a CSV.";
     }
   };
 
@@ -463,7 +395,7 @@ const handlePdfUpload = () => {
       const value = adminInput.value.trim();
       if (value === ADMIN_CODE) {
         setUploadEnabled(true);
-        uploadStatus.textContent = "Admin verified. You can upload a PDF.";
+        uploadStatus.textContent = "Admin verified. You can upload a CSV.";
         return;
       }
       uploadStatus.textContent = "Admin code incorrect.";
@@ -483,20 +415,11 @@ const handlePdfUpload = () => {
       return;
     }
 
-    uploadStatus.textContent = "Reading PDF...";
+    uploadStatus.textContent = "Reading CSV...";
     try {
-      const arrayBuffer = await file.arrayBuffer();
-      const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-      let fullText = "";
-      for (let pageIndex = 1; pageIndex <= pdf.numPages; pageIndex += 1) {
-        const page = await pdf.getPage(pageIndex);
-        const content = await page.getTextContent();
-        const pageText = content.items.map((item) => item.str).join(" ");
-        fullText += `${pageText}\n`;
-      }
-
+      const csvText = await file.text();
       uploadStatus.textContent = "Parsing with Groq...";
-      const groqResult = await parseWithGroq(fullText);
+      const groqResult = await parseWithGroq(csvText);
       if (!groqResult?.players || groqResult.players.length === 0) {
         uploadStatus.textContent = "Groq did not return player stats.";
         return;
@@ -513,9 +436,11 @@ const handlePdfUpload = () => {
 
       storeData();
       renderPlayers();
-      uploadStatus.textContent = "Stats updated from PDF.";
+      uploadStatus.textContent = "Stats updated from CSV.";
     } catch (error) {
-      uploadStatus.textContent = "Failed to read PDF. Please try another file.";
+      const message = error?.message ? `Failed to read CSV: ${error.message}` :
+        "Failed to read CSV. Please try another file.";
+      uploadStatus.textContent = message;
       console.error(error);
     }
   });
@@ -588,7 +513,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   if (page === "players") {
     renderPlayers();
-    handlePdfUpload();
+    handleCsvUpload();
   }
   if (page === "records") {
     renderRecords();

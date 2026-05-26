@@ -33,12 +33,12 @@
       <section class="section">
         <div class="section-header">
           <h1>Players and full statistics</h1>
-          <p>Every stat line pulled directly from the latest PDF export.</p>
+          <p>Every stat line pulled directly from the latest CSV export.</p>
         </div>
         <div class="upload-card">
           <div>
-            <h3>Update stats from PDF</h3>
-            <p>Upload the latest Google Sheets PDF export to refresh the stats.</p>
+            <h3>Update stats from CSV</h3>
+            <p>Upload the latest Google Sheets CSV export to refresh the stats.</p>
           </div>
           <div class="upload-actions">
             <div class="admin-row">
@@ -55,11 +55,11 @@
             </div>
             <input
               class="upload-input"
-              id="pdf-upload"
+              id="csv-upload"
               type="file"
-              accept="application/pdf"
+              accept=".csv,text/csv"
             />
-            <span class="upload-status" id="pdf-status"></span>
+            <span class="upload-status" id="csv-status"></span>
           </div>
         </div>
         <div class="table-wrap">
@@ -95,10 +95,9 @@
     </main>
 
     <footer class="site-footer">
-      <p>Made for the TSPN community. Data source: Ichijo Premier League PDF tracker.</p>
+      <p>Made for the TSPN community. Data source: Ichijo Premier League CSV tracker.</p>
     </footer>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
     <script src="script.js"></script>
   </body>
 </html>
