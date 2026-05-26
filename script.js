@@ -1,8 +1,6 @@
 const ACCESS_CODE = "1892651";
 const ACCESS_SESSION_KEY = "tspnAccessSession";
 const ADMIN_CODE = "980827";
-const GROQ_API_KEY = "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";
-const GROQ_MODEL = "llama-3.1-70b-versatile";
 
 const PLAYERS_STORAGE_KEY = "tspnPlayers";
 const RECORDS_STORAGE_KEY = "tspnRecords";
@@ -323,53 +321,138 @@ const stripItem = (label, value) => {
   return item;
 };
 
-const extractJson = (value) => {
-  if (!value) {
-    return null;
+const parseCsvRows = (text) => {
+  const rows = [];
+  let row = [];
+  let cell = "";
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length; i += 1) {
+    const char = text[i];
+    const next = text[i + 1];
+
+    if (char === '"') {
+      if (inQuotes && next === '"') {
+        cell += '"';
+        i += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+      continue;
+    }
+
+    if (char === "," && !inQuotes) {
+      row.push(cell.trim());
+      cell = "";
+      continue;
+    }
+
+    if ((char === "\n" || char === "\r") && !inQuotes) {
+      if (char === "\r" && next === "\n") {
+        i += 1;
+      }
+      row.push(cell.trim());
+      if (row.some((value) => value !== "")) {
+        rows.push(row);
+      }
+      row = [];
+      cell = "";
+      continue;
+    }
+
+    cell += char;
   }
-  const trimmed = value.trim();
-  if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
-    return trimmed;
+
+  row.push(cell.trim());
+  if (row.some((value) => value !== "")) {
+    rows.push(row);
   }
-  const match = trimmed.match(/\{[\s\S]*\}/);
-  return match ? match[0] : null;
+
+  return rows;
 };
 
-const parseWithGroq = async (text) => {
-  const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${GROQ_API_KEY}`,
-    },
-    body: JSON.stringify({
-      model: GROQ_MODEL,
-      temperature: 0,
-      response_format: { type: "json_object" },
-      messages: [
-        {
-          role: "system",
-          content:
-            "You extract cricket stats from CSV text and return strict JSON only. No markdown. Always return valid JSON with numeric values as numbers.",
-        },
-        {
-          role: "user",
-          content: `Parse this CSV text into JSON with this schema: { "players": [{ "name": string, "runs": number, "innings": number, "average": number, "ballsFaced": number, "strikeRate": number, "ballsBowled": number, "wickets": number, "runsGiven": number, "economy": number, "halfCenturies": number, "centuries": number }], "records": { "highestTotal": { "value": string, "player": string }, "orangeCap": string, "purpleCap": string, "lowestTotal": { "value": string, "player": string } } }.\n\nInstructions:\n- The CSV includes a header row starting with: Player,Runs,Innings Played,Average,Balls Faced,Strike Rate,Balls Bowled,Wickets Taken,Runs Given,Economy,Half-Centuries,Centuries.\n- Ignore blank rows and non-data rows before the header.\n- The player table ends before the records section (row containing HIGHEST TOTAL).\n- Preserve player order as in the CSV.\n- Convert numeric fields to numbers, not strings.\n- Records are in the rows after the HIGHEST TOTAL line. Extract highestTotal value and player, orangeCap player, purpleCap player, and lowestTotal value and player.\n- Only use data present in the CSV.\n\nCSV TEXT:\n${text}`,
-        },
-      ],
-    }),
-  });
+const parseRecordCell = (value) => {
+  if (!value) {
+    return { value: "", player: "" };
+  }
+  const parts = value.split(/\r?\n/).map((part) => part.trim()).filter(Boolean);
+  if (parts.length >= 2) {
+    return { value: parts[0], player: parts[1] };
+  }
+  return { value: value.trim(), player: "" };
+};
 
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data?.error?.message || "Groq API error");
+const parseCsvData = (text) => {
+  const rows = parseCsvRows(text);
+  const headerIndex = rows.findIndex(
+    (row) => row[0]?.toLowerCase() === "player"
+  );
+  if (headerIndex === -1) {
+    throw new Error("CSV header row not found.");
   }
-  const message = data?.choices?.[0]?.message?.content || "";
-  const jsonText = extractJson(message);
-  if (!jsonText) {
-    throw new Error("Groq response did not include JSON");
+
+  const parsedPlayers = [];
+  let recordsRowIndex = -1;
+
+  for (let i = headerIndex + 1; i < rows.length; i += 1) {
+    const row = rows[i];
+    if (row.some((cell) => cell.toUpperCase().includes("HIGHEST TOTAL"))) {
+      recordsRowIndex = i;
+      break;
+    }
+    if (!row[0]) {
+      continue;
+    }
+    const stats = row.slice(1, 12).map((value) => Number(value));
+    if (stats.length < 11 || stats.some((value) => Number.isNaN(value))) {
+      continue;
+    }
+    parsedPlayers.push({
+      name: row[0],
+      runs: stats[0],
+      innings: stats[1],
+      average: stats[2],
+      ballsFaced: stats[3],
+      strikeRate: stats[4],
+      ballsBowled: stats[5],
+      wickets: stats[6],
+      runsGiven: stats[7],
+      economy: stats[8],
+      halfCenturies: stats[9],
+      centuries: stats[10],
+    });
   }
-  return JSON.parse(jsonText);
+
+  if (parsedPlayers.length === 0) {
+    throw new Error("No player rows found in CSV.");
+  }
+
+  const parsedRecords = {};
+  if (recordsRowIndex !== -1) {
+    const recordValuesRow = rows.slice(recordsRowIndex + 1).find((row) =>
+      row.some((cell) => cell)
+    );
+    if (recordValuesRow) {
+      const highest = parseRecordCell(recordValuesRow[2]);
+      const orangeCap = recordValuesRow[4]?.trim() || "";
+      const purpleCap = recordValuesRow[7]?.trim() || "";
+      const lowest = parseRecordCell(recordValuesRow[10]);
+      if (highest.value) {
+        parsedRecords.highestTotal = highest;
+      }
+      if (lowest.value) {
+        parsedRecords.lowestTotal = lowest;
+      }
+      if (orangeCap) {
+        parsedRecords.orangeCap = orangeCap;
+      }
+      if (purpleCap) {
+        parsedRecords.purpleCap = purpleCap;
+      }
+    }
+  }
+
+  return { players: parsedPlayers, records: parsedRecords };
 };
 
 const handleCsvUpload = () => {
@@ -418,14 +501,9 @@ const handleCsvUpload = () => {
     uploadStatus.textContent = "Reading CSV...";
     try {
       const csvText = await file.text();
-      uploadStatus.textContent = "Parsing with Groq...";
-      const groqResult = await parseWithGroq(csvText);
-      if (!groqResult?.players || groqResult.players.length === 0) {
-        uploadStatus.textContent = "Groq did not return player stats.";
-        return;
-      }
-      players = groqResult.players;
-      const parsedRecords = groqResult.records || {};
+      const parsed = parseCsvData(csvText);
+      players = parsed.players;
+      const parsedRecords = parsed.records || {};
       updateRecordsFromPlayers(parsedRecords);
       if (parsedRecords.orangeCap) {
         records.orangeCap = parsedRecords.orangeCap;
