@@ -289,6 +289,16 @@ main {
   border: 1px solid rgba(216, 31, 38, 0.18);
 }
 
+.record-orange-cap {
+  background: linear-gradient(135deg, #fff3dc, #ffd59b);
+  border-color: rgba(242, 183, 5, 0.5);
+}
+
+.record-purple-cap {
+  background: linear-gradient(135deg, #efe0ff, #c7a1ff);
+  border-color: rgba(124, 79, 189, 0.6);
+}
+
 .record-card h3 {
   margin-bottom: 0.4rem;
 }

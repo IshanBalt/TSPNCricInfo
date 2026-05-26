@@ -218,7 +218,8 @@ const renderRecords = () => {
 
     recordItems.forEach((record, index) => {
       const card = document.createElement("article");
-      card.className = "record-card";
+      const variant = record.title.toLowerCase().replace(/\s+/g, "-");
+      card.className = `record-card record-${variant}`;
       card.style.animationDelay = `${index * 0.05}s`;
       card.innerHTML = `
         <div class="card-kicker">${record.title}</div>
