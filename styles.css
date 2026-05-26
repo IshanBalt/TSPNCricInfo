@@ -379,6 +379,45 @@ main {
   font-size: 0.85rem;
 }
 
+.upload-card {
+  background: white;
+  border-radius: 1.2rem;
+  border: 1px solid var(--tspn-border);
+  box-shadow: 0 16px 35px rgba(18, 18, 18, 0.1);
+  padding: 1.5rem;
+  display: grid;
+  gap: 1rem;
+  margin-bottom: 1.8rem;
+}
+
+.upload-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.admin-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.upload-input {
+  padding: 0.7rem 1rem;
+  border-radius: 999px;
+  border: 1px solid rgba(18, 18, 18, 0.2);
+  font-size: 0.95rem;
+  background: var(--tspn-bone);
+}
+
+.upload-status {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--tspn-red);
+  min-height: 1rem;
+}
+
 body.access-locked {
   overflow: hidden;
 }

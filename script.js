@@ -1,7 +1,11 @@
 const ACCESS_CODE = "1892651";
 const ACCESS_SESSION_KEY = "tspnAccessSession";
+const ADMIN_CODE = "980827";
 
-const players = [
+const PLAYERS_STORAGE_KEY = "tspnPlayers";
+const RECORDS_STORAGE_KEY = "tspnRecords";
+
+let players = [
   {
     name: "Ishan",
     runs: 270,
@@ -74,7 +78,7 @@ const players = [
   },
 ];
 
-const records = {
+let records = {
   highestTotal: {
     value: "60*(12)",
     player: "Ishan",
@@ -94,9 +98,51 @@ const formatDecimal = (value) => {
   return value.toFixed(2);
 };
 
+const loadStoredData = () => {
+  try {
+    const storedPlayers = sessionStorage.getItem(PLAYERS_STORAGE_KEY);
+    const storedRecords = sessionStorage.getItem(RECORDS_STORAGE_KEY);
+    if (storedPlayers) {
+      const parsed = JSON.parse(storedPlayers);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        players = parsed;
+      }
+    }
+    if (storedRecords) {
+      const parsed = JSON.parse(storedRecords);
+      if (parsed && typeof parsed === "object") {
+        records = parsed;
+      }
+    }
+  } catch (error) {
+    console.warn("Failed to load stored data", error);
+  }
+};
+
+const storeData = () => {
+  sessionStorage.setItem(PLAYERS_STORAGE_KEY, JSON.stringify(players));
+  sessionStorage.setItem(RECORDS_STORAGE_KEY, JSON.stringify(records));
+};
+
+const updateRecordsFromPlayers = (parsedRecords = {}) => {
+  const topRuns = [...players].sort((a, b) => b.runs - a.runs)[0];
+  const topWickets = [...players].sort((a, b) => b.wickets - a.wickets)[0];
+
+  records.orangeCap = topRuns?.name || "-";
+  records.purpleCap = topWickets?.name || "-";
+
+  if (parsedRecords.highestTotal) {
+    records.highestTotal = parsedRecords.highestTotal;
+  }
+  if (parsedRecords.lowestTotal) {
+    records.lowestTotal = parsedRecords.lowestTotal;
+  }
+};
+
 const renderHome = () => {
   const highlights = document.getElementById("home-highlights");
   if (highlights) {
+    highlights.innerHTML = "";
     highlights.append(
       highlightBlock("Highest total", `${records.highestTotal.value}`),
       highlightBlock("Orange cap", records.orangeCap),
@@ -107,6 +153,7 @@ const renderHome = () => {
 
   const leaders = document.getElementById("home-leaders");
   if (leaders) {
+    leaders.innerHTML = "";
     const topRuns = [...players].sort((a, b) => b.runs - a.runs)[0];
     const topWickets = [...players].sort((a, b) => b.wickets - a.wickets)[0];
     const bestStrike = [...players].sort((a, b) => b.strikeRate - a.strikeRate)[0];
@@ -124,6 +171,7 @@ const renderHome = () => {
 
   const summary = document.getElementById("home-summary");
   if (summary) {
+    summary.innerHTML = "";
     summary.append(
       stripItem("Players", players.length),
       stripItem("Total runs", players.reduce((sum, p) => sum + p.runs, 0)),
@@ -139,6 +187,7 @@ const renderHome = () => {
 const renderPlayers = () => {
   const tableBody = document.querySelector("#players-table tbody");
   if (tableBody) {
+    tableBody.innerHTML = "";
     players.forEach((player) => {
       const row = document.createElement("tr");
       row.innerHTML = `
@@ -161,6 +210,7 @@ const renderPlayers = () => {
 
   const cards = document.getElementById("player-cards");
   if (cards) {
+    cards.innerHTML = "";
     players.forEach((player, index) => {
       const card = document.createElement("article");
       card.className = "card";
@@ -193,6 +243,7 @@ const renderPlayers = () => {
 const renderRecords = () => {
   const grid = document.getElementById("records-grid");
   if (grid) {
+    grid.innerHTML = "";
     const recordItems = [
       {
         title: "Highest total",
@@ -232,6 +283,7 @@ const renderRecords = () => {
 
   const summary = document.getElementById("records-summary");
   if (summary) {
+    summary.innerHTML = "";
     const bestAvg = [...players].sort((a, b) => b.average - a.average)[0];
     const mostInnings = [...players].sort((a, b) => b.innings - a.innings)[0];
 
@@ -267,6 +319,155 @@ const stripItem = (label, value) => {
   item.className = "strip-item";
   item.innerHTML = `<span>${label}</span><span>${value}</span>`;
   return item;
+};
+
+const parsePlayersFromPdfText = (text) => {
+  const lines = text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const headerIndex = lines.findIndex((line) =>
+    line.toLowerCase().startsWith("player runs innings played")
+  );
+  if (headerIndex === -1) {
+    return null;
+  }
+
+  const parsedPlayers = [];
+  for (let i = headerIndex + 1; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (line.toUpperCase().includes("HIGHEST TOTAL")) {
+      break;
+    }
+    const tokens = line.split(/\s+/);
+    if (tokens.length < 12) {
+      continue;
+    }
+    const name = tokens[0];
+    const stats = tokens.slice(1, 12).map(Number);
+    if (stats.some((value) => Number.isNaN(value))) {
+      continue;
+    }
+    parsedPlayers.push({
+      name,
+      runs: stats[0],
+      innings: stats[1],
+      average: stats[2],
+      ballsFaced: stats[3],
+      strikeRate: stats[4],
+      ballsBowled: stats[5],
+      wickets: stats[6],
+      runsGiven: stats[7],
+      economy: stats[8],
+      halfCenturies: stats[9],
+      centuries: stats[10],
+    });
+  }
+
+  return parsedPlayers.length > 0 ? parsedPlayers : null;
+};
+
+const parseRecordsFromPdfText = (text) => {
+  const normalized = text.replace(/\s+/g, " ").trim();
+  const recordMatch = normalized.match(
+    /HIGHEST TOTAL\s+ORANGE CAP\s+PURPLE CAP\s+LOWEST TOTAL\s+([0-9*()]+)\s+([A-Za-z]+)\s+([A-Za-z]+)\s+([A-Za-z]+)\s+([0-9*()]+)\s+([A-Za-z]+)/i
+  );
+  if (!recordMatch) {
+    return {};
+  }
+  return {
+    highestTotal: {
+      value: recordMatch[1],
+      player: recordMatch[2],
+    },
+    orangeCap: recordMatch[3],
+    purpleCap: recordMatch[4],
+    lowestTotal: {
+      value: recordMatch[5],
+      player: recordMatch[6],
+    },
+  };
+};
+
+const handlePdfUpload = () => {
+  const uploadInput = document.getElementById("pdf-upload");
+  const uploadStatus = document.getElementById("pdf-status");
+  const adminInput = document.getElementById("admin-code");
+  const adminButton = document.getElementById("admin-unlock");
+  if (!uploadInput) {
+    return;
+  }
+
+  const setUploadEnabled = (enabled) => {
+    uploadInput.disabled = !enabled;
+    if (uploadStatus && enabled) {
+      uploadStatus.textContent = "Admin verified. You can upload a PDF.";
+    }
+  };
+
+  setUploadEnabled(false);
+
+  if (adminButton && adminInput && uploadStatus) {
+    adminButton.addEventListener("click", () => {
+      const value = adminInput.value.trim();
+      if (value === ADMIN_CODE) {
+        setUploadEnabled(true);
+        uploadStatus.textContent = "Admin verified. You can upload a PDF.";
+        return;
+      }
+      uploadStatus.textContent = "Admin code incorrect.";
+    });
+  }
+
+  uploadInput.addEventListener("change", async (event) => {
+    if (uploadInput.disabled) {
+      return;
+    }
+    const file = event.target.files?.[0];
+    if (!file) {
+      return;
+    }
+    if (!window.pdfjsLib) {
+      uploadStatus.textContent = "PDF parser not loaded.";
+      return;
+    }
+
+    uploadStatus.textContent = "Reading PDF...";
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      let fullText = "";
+      for (let pageIndex = 1; pageIndex <= pdf.numPages; pageIndex += 1) {
+        const page = await pdf.getPage(pageIndex);
+        const content = await page.getTextContent();
+        const pageText = content.items.map((item) => item.str).join(" ");
+        fullText += `${pageText}\n`;
+      }
+
+      const parsedPlayers = parsePlayersFromPdfText(fullText);
+      if (!parsedPlayers) {
+        uploadStatus.textContent = "Could not find the player table in this PDF.";
+        return;
+      }
+
+      const parsedRecords = parseRecordsFromPdfText(fullText);
+      players = parsedPlayers;
+      updateRecordsFromPlayers(parsedRecords);
+      if (parsedRecords.orangeCap) {
+        records.orangeCap = parsedRecords.orangeCap;
+      }
+      if (parsedRecords.purpleCap) {
+        records.purpleCap = parsedRecords.purpleCap;
+      }
+
+      storeData();
+      renderPlayers();
+      uploadStatus.textContent = "Stats updated from PDF.";
+    } catch (error) {
+      uploadStatus.textContent = "Failed to read PDF. Please try another file.";
+      console.error(error);
+    }
+  });
 };
 
 const initAccessGate = () => {
@@ -328,6 +529,7 @@ const initAccessGate = () => {
 };
 
 document.addEventListener("DOMContentLoaded", () => {
+  loadStoredData();
   initAccessGate();
   const page = document.body.dataset.page;
   if (page === "home") {
@@ -335,6 +537,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   if (page === "players") {
     renderPlayers();
+    handlePdfUpload();
   }
   if (page === "records") {
     renderRecords();
