@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TSPN Cricinfo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Sans:wght@300;400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-page="home">
+    <header class="site-header">
+      <div class="brand">
+        <span class="brand-mark">TSPN</span>
+        <div class="brand-text">
+          <span class="brand-title">Cricinfo</span>
+          <span class="brand-tag">Community Cricket Hub</span>
+        </div>
+      </div>
+      <nav class="nav">
+        <a class="nav-link is-active" href="index.html">Home</a>
+        <a class="nav-link" href="players.html">Players</a>
+        <a class="nav-link" href="records.html">Records</a>
+        <a class="nav-link" href="about.html">About</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-content">
+          <p class="eyebrow">TSPN Cricinfo</p>
+          <h1>All-time community stats, broadcast with swagger.</h1>
+          <p class="hero-subtitle">
+            The complete TSPN Cricinfo scoreboard for the Ichijo Premier League. Every
+            run, wicket, and milestone from the latest PDF upload.
+          </p>
+          <div class="hero-actions">
+            <a class="btn primary" href="players.html">Explore players</a>
+            <a class="btn ghost" href="records.html">View records</a>
+          </div>
+        </div>
+        <div class="hero-panel">
+          <div class="panel-header">
+            <span>Latest TSPN Tracker</span>
+            <span class="pill">All-time</span>
+          </div>
+          <div class="panel-body" id="home-highlights"></div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-header">
+          <h2>Standout leaders</h2>
+          <p>Snapshot of the biggest impact makers.</p>
+        </div>
+        <div class="card-grid" id="home-leaders"></div>
+      </section>
+
+      <section class="section band">
+        <div class="section-header">
+          <h2>Powered by the TSPN community</h2>
+          <p>
+            Every update comes straight from your Google Sheets export. Drop in a new PDF
+            anytime and keep the coverage rolling.
+          </p>
+        </div>
+        <div class="stat-strip" id="home-summary"></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>Made for the TSPN community. Data source: Ichijo Premier League PDF tracker.</p>
+    </footer>
+
+    <script src="script.js"></script>
+  </body>
+</html>

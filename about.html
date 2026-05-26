@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TSPN Cricinfo | About</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Sans:wght@300;400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-page="about">
+    <header class="site-header">
+      <div class="brand">
+        <span class="brand-mark">TSPN</span>
+        <div class="brand-text">
+          <span class="brand-title">Cricinfo</span>
+          <span class="brand-tag">Community Cricket Hub</span>
+        </div>
+      </div>
+      <nav class="nav">
+        <a class="nav-link" href="index.html">Home</a>
+        <a class="nav-link" href="players.html">Players</a>
+        <a class="nav-link" href="records.html">Records</a>
+        <a class="nav-link is-active" href="about.html">About</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="section">
+        <div class="section-header">
+          <h1>About TSPN Cricinfo</h1>
+          <p>
+            This site is the home of your community cricket stats. The data is pulled
+            from a Google Sheets export that is shared as a PDF, so you can keep the
+            scoreboard fresh without touching the code.
+          </p>
+        </div>
+        <div class="about-grid">
+          <article class="about-card">
+            <h3>What is tracked</h3>
+            <p>
+              Player runs, innings, averages, balls faced, strike rate, bowling volume,
+              wickets, runs conceded, economy, and batting milestones.
+            </p>
+          </article>
+          <article class="about-card">
+            <h3>How updates work</h3>
+            <p>
+              Drop a new PDF export into the project and the site can be refreshed with
+              the latest figures.
+            </p>
+          </article>
+          <article class="about-card">
+            <h3>Netlify ready</h3>
+            <p>
+              This project is plain HTML, CSS, and JavaScript, so it deploys instantly
+              to Netlify with zero build steps.
+            </p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>Made for the TSPN community. Data source: Ichijo Premier League PDF tracker.</p>
+    </footer>
+
+    <script src="script.js"></script>
+  </body>
+</html>
