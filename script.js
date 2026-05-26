@@ -493,11 +493,6 @@ const handleCsvUpload = () => {
     if (!file) {
       return;
     }
-    if (!window.pdfjsLib) {
-      uploadStatus.textContent = "PDF parser not loaded.";
-      return;
-    }
-
     uploadStatus.textContent = "Reading CSV...";
     try {
       const csvText = await file.text();
