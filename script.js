@@ -119,7 +119,7 @@ const loadStoredData = () => {
         records = parsed;
       }
     }
-    const storedRatings = sessionStorage.getItem(RATINGS_STORAGE_KEY);
+    const storedRatings = localStorage.getItem(RATINGS_STORAGE_KEY);
     if (storedRatings) {
       const parsed = JSON.parse(storedRatings);
       if (parsed && typeof parsed === "object") {
@@ -134,7 +134,7 @@ const loadStoredData = () => {
 const storeData = () => {
   sessionStorage.setItem(PLAYERS_STORAGE_KEY, JSON.stringify(players));
   sessionStorage.setItem(RECORDS_STORAGE_KEY, JSON.stringify(records));
-  sessionStorage.setItem(RATINGS_STORAGE_KEY, JSON.stringify(ratings));
+  localStorage.setItem(RATINGS_STORAGE_KEY, JSON.stringify(ratings));
 };
 
 const updateRecordsFromPlayers = (parsedRecords = {}) => {
