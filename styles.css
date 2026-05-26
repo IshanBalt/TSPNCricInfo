@@ -369,10 +369,98 @@ main {
   font-size: 0.85rem;
 }
 
+body.access-locked {
+  overflow: hidden;
+}
+
+body.access-locked header,
+body.access-locked main,
+body.access-locked footer {
+  filter: blur(10px);
+  pointer-events: none;
+  user-select: none;
+}
+
+.access-overlay {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, rgba(18, 18, 18, 0.9), rgba(216, 31, 38, 0.82));
+  padding: 2rem;
+  z-index: 20;
+  animation: fadeIn 0.35s ease;
+}
+
+.access-card {
+  max-width: 420px;
+  width: 100%;
+  background: white;
+  border-radius: 1.4rem;
+  padding: 2rem;
+  box-shadow: 0 25px 60px rgba(18, 18, 18, 0.35);
+  display: grid;
+  gap: 1rem;
+}
+
+.access-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.access-title {
+  font-family: "Bebas Neue", "Impact", sans-serif;
+  font-size: 2rem;
+  letter-spacing: 0.08em;
+}
+
+.access-subtitle {
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font-size: 0.65rem;
+  color: var(--tspn-ink);
+}
+
+.access-form {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.access-input {
+  padding: 0.85rem 1rem;
+  border-radius: 999px;
+  border: 1px solid rgba(18, 18, 18, 0.2);
+  font-size: 1rem;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.access-input:focus {
+  border-color: var(--tspn-red);
+  box-shadow: 0 0 0 3px rgba(216, 31, 38, 0.15);
+}
+
+.access-feedback {
+  min-height: 1.2rem;
+  color: var(--tspn-red);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
 @keyframes rise {
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
 

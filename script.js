@@ -1,3 +1,6 @@
+const ACCESS_CODE = "1892651";
+const ACCESS_STORAGE_KEY = "tspnAccessGranted";
+
 const players = [
   {
     name: "Ishan",
@@ -272,7 +275,66 @@ const stripItem = (label, value) => {
   return item;
 };
 
+const initAccessGate = () => {
+  const hasAccess = localStorage.getItem(ACCESS_STORAGE_KEY) === "true";
+  if (hasAccess) {
+    return;
+  }
+
+  document.body.classList.add("access-locked");
+
+  const overlay = document.createElement("div");
+  overlay.className = "access-overlay";
+  overlay.innerHTML = `
+    <div class="access-card">
+      <div class="access-brand">
+        <span class="brand-mark">TSPN</span>
+        <div>
+          <div class="access-title">Cricinfo Access</div>
+          <div class="access-subtitle">Community members only</div>
+        </div>
+      </div>
+      <p>Enter the access code to unlock the league stats.</p>
+      <form class="access-form">
+        <input
+          class="access-input"
+          type="password"
+          name="code"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          placeholder="Access code"
+          required
+        />
+        <button class="btn primary" type="submit">Unlock</button>
+      </form>
+      <div class="access-feedback" aria-live="polite"></div>
+    </div>
+  `;
+
+  const form = overlay.querySelector(".access-form");
+  const input = overlay.querySelector(".access-input");
+  const feedback = overlay.querySelector(".access-feedback");
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const value = input.value.trim();
+    if (value === ACCESS_CODE) {
+      localStorage.setItem(ACCESS_STORAGE_KEY, "true");
+      document.body.classList.remove("access-locked");
+      overlay.remove();
+      return;
+    }
+    feedback.textContent = "Access denied. Double-check the code.";
+    input.value = "";
+    input.focus();
+  });
+
+  document.body.appendChild(overlay);
+  input.focus();
+};
+
 document.addEventListener("DOMContentLoaded", () => {
+  initAccessGate();
   const page = document.body.dataset.page;
   if (page === "home") {
     renderHome();
