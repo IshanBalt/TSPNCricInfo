@@ -10,6 +10,7 @@ const SHEET_STATS_GID = "0";
 const PLAYERS_STORAGE_KEY = "tspnPlayers";
 const RECORDS_STORAGE_KEY = "tspnRecords";
 const RATINGS_STORAGE_KEY = "tspnRatings";
+const RATINGS_SIGNATURE_KEY = "tspnRatingsSignature";
 
 let players = [
   {
@@ -138,6 +139,35 @@ const storeData = () => {
   sessionStorage.setItem(PLAYERS_STORAGE_KEY, JSON.stringify(players));
   sessionStorage.setItem(RECORDS_STORAGE_KEY, JSON.stringify(records));
   localStorage.setItem(RATINGS_STORAGE_KEY, JSON.stringify(ratings));
+};
+
+const getRatingsSignature = () => {
+  const signature = players.map((player) => ({
+    name: player.name,
+    runs: player.runs,
+    innings: player.innings,
+    average: player.average,
+    ballsFaced: player.ballsFaced,
+    strikeRate: player.strikeRate,
+    ballsBowled: player.ballsBowled,
+    wickets: player.wickets,
+    runsGiven: player.runsGiven,
+    economy: player.economy,
+    halfCenturies: player.halfCenturies,
+    centuries: player.centuries,
+  }));
+  return JSON.stringify(signature);
+};
+
+const refreshRatingsIfNeeded = async (force = false) => {
+  const signature = getRatingsSignature();
+  const cachedSignature = localStorage.getItem(RATINGS_SIGNATURE_KEY);
+  if (!force && cachedSignature === signature) {
+    return { refreshed: false };
+  }
+  const result = await generateRatings();
+  localStorage.setItem(RATINGS_SIGNATURE_KEY, signature);
+  return { refreshed: true, result };
 };
 
 const fetchSheetCsv = async (gid) => {
@@ -766,7 +796,8 @@ const handleCsvUpload = () => {
       try {
         await loadSheetData();
         uploadStatus.textContent = "Generating ratings...";
-        const ratingResult = await generateRatings();
+        const refreshResult = await refreshRatingsIfNeeded(true);
+        const ratingResult = refreshResult.result || { failures: 0, total: 0, errors: [] };
         renderPlayers();
         renderRatings();
         const firstError = ratingResult.errors?.[0];
@@ -877,6 +908,13 @@ document.addEventListener("DOMContentLoaded", () => {
       await loadSheetData();
     } catch (error) {
       await loadRemoteData();
+    }
+    if (page === "ratings") {
+      try {
+        await refreshRatingsIfNeeded(false);
+      } catch (error) {
+        console.error(error);
+      }
     }
     renderPage();
   };
