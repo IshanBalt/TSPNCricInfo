@@ -781,7 +781,6 @@ const handleCsvUpload = () => {
         statusMessage += ` Sync failed: ${remoteError.message}`;
       }
       uploadStatus.textContent = statusMessage;
-      }
     } catch (error) {
       const message = error?.message ? `Failed to read CSV: ${error.message}` :
         "Failed to read CSV. Please try another file.";
