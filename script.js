@@ -385,11 +385,27 @@ const renderRatings = () => {
   });
 };
 
+const extractJsonFromText = (text) => {
+  const direct = text?.trim();
+  if (!direct) {
+    throw new Error("Empty response from Groq.");
+  }
+  try {
+    return JSON.parse(direct);
+  } catch (error) {
+    // Continue to regex extraction.
+  }
+  const match = direct.match(/{[\s\S]*}/);
+  if (!match) {
+    throw new Error("No JSON object found in Groq response.");
+  }
+  return JSON.parse(match[0]);
+};
+
 const requestGroqRating = async (player) => {
   const payload = {
     model: GROQ_MODEL,
     temperature: 0,
-    response_format: { type: "json_object" },
     messages: [
       {
         role: "system",
@@ -426,12 +442,20 @@ Centuries: ${player.centuries}`,
     body: JSON.stringify(payload),
   });
 
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data?.error?.message || "Groq API error");
+  let data;
+  try {
+    data = await response.json();
+  } catch (error) {
+    throw new Error("Groq API returned non-JSON response.");
   }
+
+  if (!response.ok) {
+    const detail = data?.error?.message || data?.error || response.statusText;
+    throw new Error(`Groq API error (${response.status}): ${detail}`);
+  }
+
   const message = data?.choices?.[0]?.message?.content || "";
-  const parsed = JSON.parse(message);
+  const parsed = extractJsonFromText(message);
   return {
     batting: clampRating(Number(parsed.battingRating)),
     bowling: clampRating(Number(parsed.bowlingRating)),
@@ -440,16 +464,19 @@ Centuries: ${player.centuries}`,
 
 const generateRatings = async () => {
   ratings = {};
+  let failures = 0;
   for (const player of players) {
     try {
       const rating = await requestGroqRating(player);
       ratings[player.name] = rating;
     } catch (error) {
+      failures += 1;
       ratings[player.name] = { batting: 0, bowling: 0 };
       console.error("Rating failed", player.name, error);
     }
   }
   storeData();
+  return { failures, total: players.length };
 };
 
 const parseCsvRows = (text) => {
@@ -639,11 +666,17 @@ const handleCsvUpload = () => {
       }
 
       uploadStatus.textContent = "Generating ratings...";
-      await generateRatings();
+      const ratingResult = await generateRatings();
       storeData();
       renderPlayers();
       renderRatings();
-      uploadStatus.textContent = "Stats and ratings updated from CSV.";
+      if (ratingResult.failures === ratingResult.total) {
+        uploadStatus.textContent = "Stats updated, but ratings failed. Check the console for details.";
+      } else if (ratingResult.failures > 0) {
+        uploadStatus.textContent = "Stats updated, but some ratings failed. Check the console for details.";
+      } else {
+        uploadStatus.textContent = "Stats and ratings updated from CSV.";
+      }
     } catch (error) {
       const message = error?.message ? `Failed to read CSV: ${error.message}` :
         "Failed to read CSV. Please try another file.";
