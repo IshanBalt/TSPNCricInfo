@@ -2,7 +2,7 @@ const ACCESS_CODE = "1892651";
 const ACCESS_SESSION_KEY = "tspnAccessSession";
 const ADMIN_CODE = "980827";
 const GROQ_API_KEY = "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";
-const GROQ_MODEL = "llama-3.1-70b-instruct";
+const GROQ_MODELS = ["llama-3.3-70b-versatile", "llama-3.1-70b-instruct", "llama-3.1-8b-instant"];
 
 const PLAYERS_STORAGE_KEY = "tspnPlayers";
 const RECORDS_STORAGE_KEY = "tspnRecords";
@@ -403,8 +403,10 @@ const extractJsonFromText = (text) => {
 };
 
 const requestGroqRating = async (player) => {
-  const payload = {
-    model: GROQ_MODEL,
+  if (!GROQ_API_KEY) {
+    throw new Error("Missing Groq API key.");
+  }
+  const basePayload = {
     temperature: 0,
     messages: [
       {
@@ -428,55 +430,80 @@ Wickets Taken: ${player.wickets}
 Runs Given: ${player.runsGiven}
 Economy: ${player.economy}
 Half-Centuries: ${player.halfCenturies}
-Centuries: ${player.centuries}`,
+Centuries: ${player.centuries}`
       },
     ],
   };
 
-  const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${GROQ_API_KEY}`,
-    },
-    body: JSON.stringify(payload),
-  });
+  let lastError;
+  for (const model of GROQ_MODELS) {
+    const payload = { ...basePayload, model };
+    let response;
+    try {
+      response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${GROQ_API_KEY}`,
+        },
+        body: JSON.stringify(payload),
+      });
+    } catch (error) {
+      lastError = new Error("Network error reaching Groq API.");
+      break;
+    }
 
-  let data;
-  try {
-    data = await response.json();
-  } catch (error) {
-    throw new Error("Groq API returned non-JSON response.");
+    let data;
+    try {
+      data = await response.json();
+    } catch (error) {
+      lastError = new Error("Groq API returned non-JSON response.");
+      break;
+    }
+
+    if (!response.ok) {
+      const detail = data?.error?.message || data?.error || response.statusText;
+      const detailText = typeof detail === "string" ? detail : JSON.stringify(detail);
+      const error = new Error(`Groq API error (${response.status}): ${detailText}`);
+      const lower = detailText.toLowerCase();
+      const isModelError = lower.includes("decommissioned")
+        || lower.includes("no longer supported")
+        || (lower.includes("model") && lower.includes("not found"));
+      lastError = error;
+      if (isModelError) {
+        continue;
+      }
+      throw error;
+    }
+
+    const message = data?.choices?.[0]?.message?.content || "";
+    const parsed = extractJsonFromText(message);
+    return {
+      batting: clampRating(Number(parsed.battingRating)),
+      bowling: clampRating(Number(parsed.bowlingRating)),
+    };
   }
-
-  if (!response.ok) {
-    const detail = data?.error?.message || data?.error || response.statusText;
-    throw new Error(`Groq API error (${response.status}): ${detail}`);
-  }
-
-  const message = data?.choices?.[0]?.message?.content || "";
-  const parsed = extractJsonFromText(message);
-  return {
-    batting: clampRating(Number(parsed.battingRating)),
-    bowling: clampRating(Number(parsed.bowlingRating)),
-  };
+  throw lastError || new Error("All Groq models failed.");
 };
 
 const generateRatings = async () => {
   ratings = {};
   let failures = 0;
+  const errors = [];
   for (const player of players) {
     try {
       const rating = await requestGroqRating(player);
       ratings[player.name] = rating;
     } catch (error) {
       failures += 1;
+      const message = error?.message || "Unknown Groq error.";
+      errors.push({ player: player.name, message });
       ratings[player.name] = { batting: 0, bowling: 0 };
       console.error("Rating failed", player.name, error);
     }
   }
   storeData();
-  return { failures, total: players.length };
+  return { failures, total: players.length, errors };
 };
 
 const parseCsvRows = (text) => {
@@ -670,10 +697,15 @@ const handleCsvUpload = () => {
       storeData();
       renderPlayers();
       renderRatings();
+      const firstError = ratingResult.errors?.[0];
       if (ratingResult.failures === ratingResult.total) {
-        uploadStatus.textContent = "Stats updated, but ratings failed. Check the console for details.";
+        uploadStatus.textContent = firstError?.message
+          ? "Stats updated, but ratings failed: " + firstError.message
+          : "Stats updated, but ratings failed. Check the console for details.";
       } else if (ratingResult.failures > 0) {
-        uploadStatus.textContent = "Stats updated, but some ratings failed. Check the console for details.";
+        uploadStatus.textContent = firstError?.message
+          ? "Stats updated, but some ratings failed: " + firstError.message
+          : "Stats updated, but some ratings failed. Check the console for details.";
       } else {
         uploadStatus.textContent = "Stats and ratings updated from CSV.";
       }
