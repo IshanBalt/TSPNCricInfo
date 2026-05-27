@@ -188,12 +188,12 @@ const saveRemoteData = async () => {
     data = await response.json();
   } catch (error) {
     if (!response.ok) {
-      throw new Error("Remote sync failed.");
+      throw new Error(`Remote sync failed (${response.status}).`);
     }
   }
   if (!response.ok) {
     const detail = data?.error || response.statusText || "Remote sync failed.";
-    throw new Error(String(detail));
+    throw new Error(`Remote sync failed (${response.status}): ${detail}`);
   }
   return data;
 };

@@ -11,16 +11,41 @@ const isValidPayload = (payload) => {
     && typeof payload.ratings === "object";
 };
 
+const formatError = (error) => {
+  const message = error?.message || String(error || "Unknown error");
+  if (message.includes("NETLIFY_BLOBS_CONTEXT")) {
+    return "Netlify Blobs not enabled for this site.";
+  }
+  return message;
+};
+
 exports.handler = async (event) => {
-  const store = getStore("tspn-data");
+  let store;
+  try {
+    store = getStore("tspn-data");
+  } catch (error) {
+    return {
+      statusCode: 500,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ error: formatError(error) }),
+    };
+  }
 
   if (event.httpMethod === "GET") {
-    const data = await store.get("latest", { type: "json" });
-    return {
-      statusCode: 200,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data || {}),
-    };
+    try {
+      const data = await store.get("latest", { type: "json" });
+      return {
+        statusCode: 200,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data || {}),
+      };
+    } catch (error) {
+      return {
+        statusCode: 500,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ error: formatError(error) }),
+      };
+    }
   }
 
   if (event.httpMethod === "POST") {
@@ -50,7 +75,15 @@ exports.handler = async (event) => {
       updatedAt: payload.updatedAt || new Date().toISOString(),
     };
 
-    await store.set("latest", stored, { metadata: { updatedAt: stored.updatedAt } });
+    try {
+      await store.set("latest", stored, { metadata: { updatedAt: stored.updatedAt } });
+    } catch (error) {
+      return {
+        statusCode: 500,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ error: formatError(error) }),
+      };
+    }
 
     return {
       statusCode: 200,
