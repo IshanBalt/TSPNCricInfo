@@ -20,9 +20,20 @@ const formatError = (error) => {
 };
 
 exports.handler = async (event) => {
+  const siteID = process.env.NETLIFY_SITE_ID;
+  const token = process.env.NETLIFY_API_TOKEN;
   let store;
   try {
-    store = getStore("tspn-data");
+    if (!siteID || !token) {
+      return {
+        statusCode: 500,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          error: "Netlify Blobs missing site credentials. Set NETLIFY_SITE_ID and NETLIFY_API_TOKEN.",
+        }),
+      };
+    }
+    store = getStore("tspn-data", { siteID, token });
   } catch (error) {
     return {
       statusCode: 500,
