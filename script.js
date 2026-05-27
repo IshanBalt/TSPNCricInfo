@@ -3,6 +3,7 @@ const ACCESS_SESSION_KEY = "tspnAccessSession";
 const ADMIN_CODE = "980827";
 const GROQ_API_KEY = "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";
 const GROQ_MODELS = ["llama-3.3-70b-versatile", "llama-3.1-70b-instruct", "llama-3.1-8b-instant"];
+const REMOTE_DATA_URL = "/.netlify/functions/data";
 
 const PLAYERS_STORAGE_KEY = "tspnPlayers";
 const RECORDS_STORAGE_KEY = "tspnRecords";
@@ -135,6 +136,66 @@ const storeData = () => {
   sessionStorage.setItem(PLAYERS_STORAGE_KEY, JSON.stringify(players));
   sessionStorage.setItem(RECORDS_STORAGE_KEY, JSON.stringify(records));
   localStorage.setItem(RATINGS_STORAGE_KEY, JSON.stringify(ratings));
+};
+
+const applyRemoteData = (data) => {
+  if (!data || typeof data !== "object") {
+    return false;
+  }
+  if (Array.isArray(data.players) && data.players.length > 0) {
+    players = data.players;
+  }
+  if (data.records && typeof data.records === "object") {
+    records = data.records;
+  }
+  if (data.ratings && typeof data.ratings === "object") {
+    ratings = data.ratings;
+  }
+  return true;
+};
+
+const loadRemoteData = async () => {
+  try {
+    const response = await fetch(REMOTE_DATA_URL, { cache: "no-store" });
+    if (!response.ok) {
+      return false;
+    }
+    const data = await response.json();
+    if (!applyRemoteData(data)) {
+      return false;
+    }
+    storeData();
+    return true;
+  } catch (error) {
+    return false;
+  }
+};
+
+const saveRemoteData = async () => {
+  const payload = {
+    players,
+    records,
+    ratings,
+    updatedAt: new Date().toISOString(),
+  };
+  const response = await fetch(REMOTE_DATA_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  let data = null;
+  try {
+    data = await response.json();
+  } catch (error) {
+    if (!response.ok) {
+      throw new Error("Remote sync failed.");
+    }
+  }
+  if (!response.ok) {
+    const detail = data?.error || response.statusText || "Remote sync failed.";
+    throw new Error(String(detail));
+  }
+  return data;
 };
 
 const updateRecordsFromPlayers = (parsedRecords = {}) => {
@@ -697,17 +758,29 @@ const handleCsvUpload = () => {
       storeData();
       renderPlayers();
       renderRatings();
+      let remoteError = null;
+      try {
+        await saveRemoteData();
+      } catch (error) {
+        remoteError = error;
+      }
       const firstError = ratingResult.errors?.[0];
+      let statusMessage = "";
       if (ratingResult.failures === ratingResult.total) {
-        uploadStatus.textContent = firstError?.message
+        statusMessage = firstError?.message
           ? "Stats updated, but ratings failed: " + firstError.message
           : "Stats updated, but ratings failed. Check the console for details.";
       } else if (ratingResult.failures > 0) {
-        uploadStatus.textContent = firstError?.message
+        statusMessage = firstError?.message
           ? "Stats updated, but some ratings failed: " + firstError.message
           : "Stats updated, but some ratings failed. Check the console for details.";
       } else {
-        uploadStatus.textContent = "Stats and ratings updated from CSV.";
+        statusMessage = "Stats and ratings updated from CSV.";
+      }
+      if (remoteError?.message) {
+        statusMessage += ` Sync failed: ${remoteError.message}`;
+      }
+      uploadStatus.textContent = statusMessage;
       }
     } catch (error) {
       const message = error?.message ? `Failed to read CSV: ${error.message}` :
@@ -780,17 +853,27 @@ document.addEventListener("DOMContentLoaded", () => {
   loadStoredData();
   initAccessGate();
   const page = document.body.dataset.page;
-  if (page === "home") {
-    renderHome();
-  }
-  if (page === "players") {
-    renderPlayers();
-    handleCsvUpload();
-  }
-  if (page === "records") {
-    renderRecords();
-  }
-  if (page === "ratings") {
-    renderRatings();
-  }
+
+  const renderPage = () => {
+    if (page === "home") {
+      renderHome();
+    }
+    if (page === "players") {
+      renderPlayers();
+      handleCsvUpload();
+    }
+    if (page === "records") {
+      renderRecords();
+    }
+    if (page === "ratings") {
+      renderRatings();
+    }
+  };
+
+  const init = async () => {
+    await loadRemoteData();
+    renderPage();
+  };
+
+  void init();
 });

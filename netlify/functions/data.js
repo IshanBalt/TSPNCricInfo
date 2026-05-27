@@ -1,0 +1,67 @@
+const { getStore } = require("@netlify/blobs");
+
+const isValidPayload = (payload) => {
+  if (!payload || typeof payload !== "object") {
+    return false;
+  }
+  return Array.isArray(payload.players)
+    && payload.records
+    && typeof payload.records === "object"
+    && payload.ratings
+    && typeof payload.ratings === "object";
+};
+
+exports.handler = async (event) => {
+  const store = getStore("tspn-data");
+
+  if (event.httpMethod === "GET") {
+    const data = await store.get("latest", { type: "json" });
+    return {
+      statusCode: 200,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data || {}),
+    };
+  }
+
+  if (event.httpMethod === "POST") {
+    let payload;
+    try {
+      payload = JSON.parse(event.body || "{}");
+    } catch (error) {
+      return {
+        statusCode: 400,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ error: "Invalid JSON." }),
+      };
+    }
+
+    if (!isValidPayload(payload)) {
+      return {
+        statusCode: 400,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ error: "Missing required fields." }),
+      };
+    }
+
+    const stored = {
+      players: payload.players,
+      records: payload.records,
+      ratings: payload.ratings,
+      updatedAt: payload.updatedAt || new Date().toISOString(),
+    };
+
+    await store.set("latest", stored, { metadata: { updatedAt: stored.updatedAt } });
+
+    return {
+      statusCode: 200,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ok: true, updatedAt: stored.updatedAt }),
+    };
+  }
+
+  return {
+    statusCode: 405,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ error: "Method not allowed." }),
+  };
+};
