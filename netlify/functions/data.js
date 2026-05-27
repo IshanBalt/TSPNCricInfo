@@ -22,18 +22,23 @@ const formatError = (error) => {
 exports.handler = async (event) => {
   const siteID = process.env.NETLIFY_SITE_ID;
   const token = process.env.NETLIFY_API_TOKEN;
+  const hasBlobsContext = Boolean(process.env.NETLIFY_BLOBS_CONTEXT);
   let store;
   try {
-    if (!siteID || !token) {
+    if (siteID && token) {
+      store = getStore("tspn-data", { siteID, token });
+    } else if (hasBlobsContext) {
+      store = getStore("tspn-data");
+    } else {
       return {
         statusCode: 500,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          error: "Netlify Blobs missing site credentials. Set NETLIFY_SITE_ID and NETLIFY_API_TOKEN.",
+          error:
+            "Netlify Blobs missing credentials. Set NETLIFY_SITE_ID/NETLIFY_API_TOKEN or enable NETLIFY_BLOBS_CONTEXT.",
         }),
       };
     }
-    store = getStore("tspn-data", { siteID, token });
   } catch (error) {
     return {
       statusCode: 500,

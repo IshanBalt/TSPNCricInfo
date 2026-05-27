@@ -37,8 +37,8 @@
         </div>
         <div class="upload-card">
           <div>
-            <h3>Update stats from CSV</h3>
-            <p>Upload the latest Google Sheets CSV export to refresh the stats.</p>
+            <h3>Update stats from Google Sheet</h3>
+            <p>Sync the published Google Sheet to refresh the stats.</p>
           </div>
           <div class="upload-actions">
             <div class="admin-row">
@@ -53,12 +53,9 @@
                 Verify admin
               </button>
             </div>
-            <input
-              class="upload-input"
-              id="csv-upload"
-              type="file"
-              accept=".csv,text/csv"
-            />
+            <button class="btn primary" type="button" id="sheet-refresh" disabled>
+              Sync from Google Sheet
+            </button>
             <span class="upload-status" id="csv-status"></span>
           </div>
         </div>

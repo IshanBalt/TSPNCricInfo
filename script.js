@@ -4,6 +4,8 @@ const ADMIN_CODE = "980827";
 const GROQ_API_KEY = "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";
 const GROQ_MODELS = ["llama-3.3-70b-versatile", "llama-3.1-70b-instruct", "llama-3.1-8b-instant"];
 const REMOTE_DATA_URL = "/.netlify/functions/data";
+const SHEET_ID = "1Rp9dZHtcBhyMqhsQuEi9eDEcjE_-M5xCtWt8XwOwm00";
+const SHEET_STATS_GID = "0";
 
 const PLAYERS_STORAGE_KEY = "tspnPlayers";
 const RECORDS_STORAGE_KEY = "tspnRecords";
@@ -136,6 +138,30 @@ const storeData = () => {
   sessionStorage.setItem(PLAYERS_STORAGE_KEY, JSON.stringify(players));
   sessionStorage.setItem(RECORDS_STORAGE_KEY, JSON.stringify(records));
   localStorage.setItem(RATINGS_STORAGE_KEY, JSON.stringify(ratings));
+};
+
+const fetchSheetCsv = async (gid) => {
+  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${gid}`;
+  const response = await fetch(url, { cache: "no-store" });
+  if (!response.ok) {
+    throw new Error(`Google Sheet fetch failed (${response.status}).`);
+  }
+  return response.text();
+};
+
+const loadSheetData = async () => {
+  const csvText = await fetchSheetCsv(SHEET_STATS_GID);
+  const parsed = parseCsvData(csvText);
+  players = parsed.players;
+  const parsedRecords = parsed.records || {};
+  updateRecordsFromPlayers(parsedRecords);
+  if (parsedRecords.orangeCap) {
+    records.orangeCap = parsedRecords.orangeCap;
+  }
+  if (parsedRecords.purpleCap) {
+    records.purpleCap = parsedRecords.purpleCap;
+  }
+  storeData();
 };
 
 const applyRemoteData = (data) => {
@@ -702,18 +728,18 @@ const parseCsvData = (text) => {
 };
 
 const handleCsvUpload = () => {
-  const uploadInput = document.getElementById("csv-upload");
   const uploadStatus = document.getElementById("csv-status");
   const adminInput = document.getElementById("admin-code");
   const adminButton = document.getElementById("admin-unlock");
-  if (!uploadInput) {
+  const sheetButton = document.getElementById("sheet-refresh");
+  if (!sheetButton) {
     return;
   }
 
   const setUploadEnabled = (enabled) => {
-    uploadInput.disabled = !enabled;
+    sheetButton.disabled = !enabled;
     if (uploadStatus && enabled) {
-      uploadStatus.textContent = "Admin verified. You can upload a CSV.";
+      uploadStatus.textContent = "Admin verified. You can sync the Google Sheet.";
     }
   };
 
@@ -724,70 +750,47 @@ const handleCsvUpload = () => {
       const value = adminInput.value.trim();
       if (value === ADMIN_CODE) {
         setUploadEnabled(true);
-        uploadStatus.textContent = "Admin verified. You can upload a CSV.";
+        uploadStatus.textContent = "Admin verified. You can sync the Google Sheet.";
         return;
       }
       uploadStatus.textContent = "Admin code incorrect.";
     });
   }
 
-  uploadInput.addEventListener("change", async (event) => {
-    if (uploadInput.disabled) {
-      return;
-    }
-    const file = event.target.files?.[0];
-    if (!file) {
-      return;
-    }
-    uploadStatus.textContent = "Reading CSV...";
-    try {
-      const csvText = await file.text();
-      const parsed = parseCsvData(csvText);
-      players = parsed.players;
-      const parsedRecords = parsed.records || {};
-      updateRecordsFromPlayers(parsedRecords);
-      if (parsedRecords.orangeCap) {
-        records.orangeCap = parsedRecords.orangeCap;
+  if (uploadStatus) {
+    sheetButton.addEventListener("click", async () => {
+      if (sheetButton.disabled) {
+        return;
       }
-      if (parsedRecords.purpleCap) {
-        records.purpleCap = parsedRecords.purpleCap;
-      }
-
-      uploadStatus.textContent = "Generating ratings...";
-      const ratingResult = await generateRatings();
-      storeData();
-      renderPlayers();
-      renderRatings();
-      let remoteError = null;
+      uploadStatus.textContent = "Fetching Google Sheet...";
       try {
-        await saveRemoteData();
+        await loadSheetData();
+        uploadStatus.textContent = "Generating ratings...";
+        const ratingResult = await generateRatings();
+        renderPlayers();
+        renderRatings();
+        const firstError = ratingResult.errors?.[0];
+        if (ratingResult.failures === ratingResult.total) {
+          uploadStatus.textContent = firstError?.message
+            ? "Stats updated, but ratings failed: " + firstError.message
+            : "Stats updated, but ratings failed. Check the console for details.";
+          return;
+        }
+        if (ratingResult.failures > 0) {
+          uploadStatus.textContent = firstError?.message
+            ? "Stats updated, but some ratings failed: " + firstError.message
+            : "Stats updated, but some ratings failed. Check the console for details.";
+          return;
+        }
+        uploadStatus.textContent = "Stats and ratings updated from Google Sheet.";
       } catch (error) {
-        remoteError = error;
+        const message = error?.message ? `Sheet fetch failed: ${error.message}` :
+          "Sheet fetch failed. Please try again.";
+        uploadStatus.textContent = message;
+        console.error(error);
       }
-      const firstError = ratingResult.errors?.[0];
-      let statusMessage = "";
-      if (ratingResult.failures === ratingResult.total) {
-        statusMessage = firstError?.message
-          ? "Stats updated, but ratings failed: " + firstError.message
-          : "Stats updated, but ratings failed. Check the console for details.";
-      } else if (ratingResult.failures > 0) {
-        statusMessage = firstError?.message
-          ? "Stats updated, but some ratings failed: " + firstError.message
-          : "Stats updated, but some ratings failed. Check the console for details.";
-      } else {
-        statusMessage = "Stats and ratings updated from CSV.";
-      }
-      if (remoteError?.message) {
-        statusMessage += ` Sync failed: ${remoteError.message}`;
-      }
-      uploadStatus.textContent = statusMessage;
-    } catch (error) {
-      const message = error?.message ? `Failed to read CSV: ${error.message}` :
-        "Failed to read CSV. Please try another file.";
-      uploadStatus.textContent = message;
-      console.error(error);
-    }
-  });
+    });
+  }
 };
 
 const initAccessGate = () => {
@@ -870,7 +873,11 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   const init = async () => {
-    await loadRemoteData();
+    try {
+      await loadSheetData();
+    } catch (error) {
+      await loadRemoteData();
+    }
     renderPage();
   };
 
