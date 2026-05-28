@@ -1082,8 +1082,8 @@ const updateProfileCharts = (playerName) => {
     if (profileRunsChart) profileRunsChart.destroy();
     profileRunsChart = new Chart(runsCanvas, {
       type: "line",
-      data: { labels, datasets: [{ label: "Runs", data: runsData, borderColor: "#d81f26", backgroundColor: "rgba(216,31,38,0.08)", tension: 0.2 }] },
-      options: { scales: { y: { beginAtZero: true } } },
+      data: { labels, datasets: [{ label: "Runs", data: runsData, borderColor: "#d81f26", backgroundColor: "rgba(216,31,38,0.08)", tension: 0.2, spanGaps: true }] },
+      options: { scales: { y: { beginAtZero: true } }, plugins: { legend: { display: false } } },
     });
   }
 
@@ -1093,8 +1093,8 @@ const updateProfileCharts = (playerName) => {
     if (profileWicketsChart) profileWicketsChart.destroy();
     profileWicketsChart = new Chart(wktsCanvas, {
       type: "line",
-      data: { labels, datasets: [{ label: "Wickets", data: wktsData, borderColor: "#121212", backgroundColor: "rgba(18,18,18,0.06)", tension: 0.2 }] },
-      options: { scales: { y: { beginAtZero: true } } },
+      data: { labels, datasets: [{ label: "Wickets", data: wktsData, borderColor: "#121212", backgroundColor: "rgba(18,18,18,0.06)", tension: 0.2, spanGaps: true }] },
+      options: { scales: { y: { beginAtZero: true } }, plugins: { legend: { display: false } } },
     });
   }
 
@@ -1149,6 +1149,20 @@ const updateProfileCharts = (playerName) => {
 
 const initProfiles = () => {
   ensureProfilesNav();
+  // Ensure games are available: try sessionStorage fallback if not loaded via XLSX
+  if ((!games || games.length === 0) && typeof sessionStorage !== "undefined") {
+    const stored = sessionStorage.getItem("tspnGames");
+    if (stored) {
+      try {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          games = parsed;
+        }
+      } catch (e) {
+        // ignore
+      }
+    }
+  }
   const select = document.getElementById("profile-player-select");
   if (!select) return;
   select.innerHTML = "";
