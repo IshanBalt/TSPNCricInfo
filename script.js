@@ -1019,8 +1019,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const init = async () => {
     try {
       await loadSheetData();
-    } catch (error) {
-      await loadRemoteData();
     }
     if (page === "ratings") {
       try {
