@@ -6,6 +6,7 @@ const GROQ_MODEL = "llama-3.1-8b-instant";
 const REMOTE_DATA_URL = "/.netlify/functions/data";
 const SHEET_ID = "1Rp9dZHtcBhyMqhsQuEi9eDEcjE_-M5xCtWt8XwOwm00";
 const SHEET_STATS_GID = "0";
+const GAMES_SHEET_ID = "12Ot8Lh1OQSmbqcAQwhWmaf-sEnIRSXxrZpXKDOsDg4k";
 
 const PLAYERS_STORAGE_KEY = "tspnPlayers";
 const RECORDS_STORAGE_KEY = "tspnRecords";
@@ -866,6 +867,151 @@ const parseCsvData = (text) => {
   return { players: parsedPlayers, records: parsedRecords };
 };
 
+let games = [];
+
+const fetchGamesCsv = async (gid) => {
+  const url = `https://docs.google.com/spreadsheets/d/${GAMES_SHEET_ID}/export?format=csv&gid=${gid}`;
+  const response = await fetch(url, { cache: "no-store" });
+  if (!response.ok) {
+    throw new Error(`Games sheet fetch failed (${response.status}).`);
+  }
+  return response.text();
+};
+
+const parseGamesCsv = (text) => {
+  const rows = parseCsvRows(text);
+  if (!rows || rows.length < 2) return null;
+
+  // find header row (look for player/name or runs)
+  let headerIndex = rows.findIndex((r) => r.some((c) => /player|name|runs|wicket|wickets/i.test(c)));
+  if (headerIndex === -1) {
+    headerIndex = 0;
+  }
+
+  const header = rows[headerIndex].map((h) => (h || "").toString().trim().toLowerCase());
+  const dataRows = [];
+
+  for (let i = headerIndex + 1; i < rows.length; i += 1) {
+    const r = rows[i];
+    if (!r || r.every((c) => !c)) break;
+    const obj = {};
+    for (let j = 0; j < header.length; j += 1) {
+      const key = (header[j] || "").replace(/\s+/g, "_");
+      obj[key] = r[j] !== undefined ? r[j] : "";
+    }
+    dataRows.push(obj);
+  }
+
+  if (dataRows.length === 0) return null;
+
+  // normalize numeric fields
+  dataRows.forEach((row) => {
+    for (const k of Object.keys(row)) {
+      const v = row[k];
+      const num = Number(String(v).replace(/[^0-9.-]/g, ""));
+      if (String(v).trim() !== "" && !Number.isNaN(num)) {
+        row[k] = num;
+      }
+    }
+  });
+
+  return { header, rows: dataRows };
+};
+
+const loadGamesData = async () => {
+  games = [];
+  // Try likely gids 0..20 to discover published tabs; skip failures
+  const maxGid = 20;
+  for (let gid = 0; gid <= maxGid; gid += 1) {
+    try {
+      const text = await fetchGamesCsv(gid);
+      const parsed = parseGamesCsv(text);
+      if (parsed) {
+        games.push({ gid, parsed });
+      }
+    } catch (error) {
+      // ignore missing/unauthorized tabs
+    }
+  }
+  // allow future dynamic growth — store in session for quick access
+  sessionStorage.setItem("tspnGames", JSON.stringify(games));
+  return games;
+};
+
+const renderGames = () => {
+  const container = document.getElementById("games-list");
+  if (!container) return;
+  container.innerHTML = "";
+
+  if (!games || games.length === 0) {
+    const stored = sessionStorage.getItem("tspnGames");
+    if (stored) {
+      try {
+        games = JSON.parse(stored);
+      } catch (e) {
+        games = [];
+      }
+    }
+  }
+
+  if (!games || games.length === 0) {
+    container.innerHTML = "<p>No game scorecards found. Ensure the games sheet is published to web.</p>";
+    return;
+  }
+
+  games.forEach((g, idx) => {
+    const card = document.createElement("article");
+    card.className = "card game-card";
+    const title = `Game ${idx + 1} (gid=${g.gid})`;
+
+    // build table
+    const table = document.createElement("table");
+    table.className = "game-table";
+    const thead = document.createElement("thead");
+    const headerRow = document.createElement("tr");
+    g.parsed.header.forEach((h) => {
+      const th = document.createElement("th");
+      th.textContent = h.replace(/_/g, " ");
+      headerRow.appendChild(th);
+    });
+    thead.appendChild(headerRow);
+    table.appendChild(thead);
+
+    const tbody = document.createElement("tbody");
+    g.parsed.rows.forEach((r) => {
+      const tr = document.createElement("tr");
+      g.parsed.header.forEach((h) => {
+        const td = document.createElement("td");
+        const v = r[h] !== undefined ? r[h] : "";
+        td.textContent = v;
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+
+    // compute totals if runs column exists
+    const runsKey = g.parsed.header.find((h) => /runs|score|total/i.test(h));
+    let totalRuns = null;
+    if (runsKey) {
+      totalRuns = g.parsed.rows.reduce((sum, row) => {
+        const v = Number(row[runsKey]);
+        return sum + (Number.isFinite(v) ? v : 0);
+      }, 0);
+    }
+
+    card.innerHTML = `<div class="card-header"><h3>${title}</h3></div>`;
+    card.appendChild(table);
+    if (totalRuns !== null) {
+      const footer = document.createElement("div");
+      footer.className = "card-footer";
+      footer.textContent = `Total runs (detected '${runsKey}'): ${totalRuns}`;
+      card.appendChild(footer);
+    }
+    container.appendChild(card);
+  });
+};
+
 const handleCsvUpload = () => {
   const uploadStatus = document.getElementById("csv-status");
   const adminInput = document.getElementById("admin-code");
@@ -1014,6 +1160,9 @@ document.addEventListener("DOMContentLoaded", () => {
       initCompare();
       renderCompare();
     }
+    if (page === "games") {
+      renderGames();
+    }
   };
 
   const init = async () => {
@@ -1025,6 +1174,13 @@ document.addEventListener("DOMContentLoaded", () => {
     if (page === "ratings") {
       try {
         await refreshRatingsIfNeeded(false);
+      } catch (error) {
+        console.error(error);
+      }
+    }
+    if (page === "games") {
+      try {
+        await loadGamesData();
       } catch (error) {
         console.error(error);
       }
