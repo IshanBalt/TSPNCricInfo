@@ -496,12 +496,13 @@ const renderRatings = () => {
     const playerRating = ratings[player.name] || { batting: 0, bowling: 0 };
     const battingValue = formatRating(playerRating.batting);
     const bowlingValue = formatRating(playerRating.bowling);
+    const overallValue = formatRating(((Number(playerRating.batting) || 0) + (Number(playerRating.bowling) || 0)) / 2);
     const card = document.createElement("article");
     card.className = "rating-card";
     card.innerHTML = `
       <div class="rating-header">
         <h3>${player.name}</h3>
-        <div class="rating-number">${battingValue}</div>
+        <div class="rating-number">${overallValue}</div>
       </div>
       <div class="rating-row">
         <span class="rating-label">Batting rating</span>
