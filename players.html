@@ -37,30 +37,6 @@
           <h1>Players and full statistics</h1>
           <p>Every stat line pulled directly from the latest CSV export.</p>
         </div>
-        <div class="upload-card">
-          <div>
-            <h3>Update stats from Google Sheet</h3>
-            <p>Sync the published Google Sheet to refresh the stats.</p>
-          </div>
-          <div class="upload-actions">
-            <div class="admin-row">
-              <input
-                class="upload-input"
-                id="admin-code"
-                type="password"
-                inputmode="numeric"
-                placeholder="Admin access code"
-              />
-              <button class="btn ghost" type="button" id="admin-unlock">
-                Verify admin
-              </button>
-            </div>
-            <button class="btn primary" type="button" id="sheet-refresh" disabled>
-              Sync from Google Sheet
-            </button>
-            <span class="upload-status" id="csv-status"></span>
-          </div>
-        </div>
         <div class="table-wrap">
           <table class="stats-table" id="players-table">
             <thead>

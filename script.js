@@ -1,6 +1,5 @@
 const ACCESS_CODE = "1892651";
 const ACCESS_SESSION_KEY = "tspnAccessSession";
-const ADMIN_CODE = "980827";
 const GROQ_API_KEY = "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";
 const GROQ_MODEL = "llama-3.1-8b-instant";
 const REMOTE_DATA_URL = "/.netlify/functions/data";
@@ -1087,73 +1086,6 @@ const renderGames = () => {
   });
 };
 
-const handleCsvUpload = () => {
-  const uploadStatus = document.getElementById("csv-status");
-  const adminInput = document.getElementById("admin-code");
-  const adminButton = document.getElementById("admin-unlock");
-  const sheetButton = document.getElementById("sheet-refresh");
-  if (!sheetButton) {
-    return;
-  }
-
-  const setUploadEnabled = (enabled) => {
-    sheetButton.disabled = !enabled;
-    if (uploadStatus && enabled) {
-      uploadStatus.textContent = "Admin verified. You can sync the Google Sheet.";
-    }
-  };
-
-  setUploadEnabled(false);
-
-  if (adminButton && adminInput && uploadStatus) {
-    adminButton.addEventListener("click", () => {
-      const value = adminInput.value.trim();
-      if (value === ADMIN_CODE) {
-        setUploadEnabled(true);
-        uploadStatus.textContent = "Admin verified. You can sync the Google Sheet.";
-        return;
-      }
-      uploadStatus.textContent = "Admin code incorrect.";
-    });
-  }
-
-  if (uploadStatus) {
-    sheetButton.addEventListener("click", async () => {
-      if (sheetButton.disabled) {
-        return;
-      }
-      uploadStatus.textContent = "Fetching Google Sheet...";
-      try {
-        await loadSheetData();
-        uploadStatus.textContent = "Generating ratings...";
-        const refreshResult = await refreshRatingsIfNeeded(true);
-        const ratingResult = refreshResult.result || { failures: 0, total: 0, errors: [] };
-        renderPlayers();
-        renderRatings();
-        const firstError = ratingResult.errors?.[0];
-        if (ratingResult.failures === ratingResult.total) {
-          uploadStatus.textContent = firstError?.message
-            ? "Stats updated, but ratings failed: " + firstError.message
-            : "Stats updated, but ratings failed. Check the console for details.";
-          return;
-        }
-        if (ratingResult.failures > 0) {
-          uploadStatus.textContent = firstError?.message
-            ? "Stats updated, but some ratings failed: " + firstError.message
-            : "Stats updated, but some ratings failed. Check the console for details.";
-          return;
-        }
-        uploadStatus.textContent = "Stats and ratings updated from Google Sheet.";
-      } catch (error) {
-        const message = error?.message ? `Sheet fetch failed: ${error.message}` :
-          "Sheet fetch failed. Please try again.";
-        uploadStatus.textContent = message;
-        console.error(error);
-      }
-    });
-  }
-};
-
 const initAccessGate = () => {
   const hasSessionAccess = sessionStorage.getItem(ACCESS_SESSION_KEY) === "true";
   if (hasSessionAccess) {
@@ -1223,7 +1155,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     if (page === "players") {
       renderPlayers();
-      handleCsvUpload();
     }
     if (page === "records") {
       renderRecords();
