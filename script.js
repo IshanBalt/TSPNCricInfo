@@ -635,6 +635,9 @@ const requestGroqProjection = async (player) => {
   if (!GROQ_API_KEY) {
     throw new Error("Missing Groq API key.");
   }
+  if (!player) {
+    throw new Error("Missing player stats.");
+  }
   const payload = {
     model: GROQ_MODEL,
     temperature: 0.2,
@@ -701,6 +704,14 @@ Centuries: ${player.centuries}`,
   };
 };
 
+const fallbackProjection = (player) => {
+  const innings = player.innings > 0 ? player.innings : 1;
+  const avgRuns = player.runs / innings;
+  const runs = Math.max(0, Math.round(avgRuns));
+  const wickets = Math.max(0, Math.round(player.wickets / innings));
+  return { runs, wickets };
+};
+
 const renderCompare = async () => {
   const selectA = document.getElementById("compare-player-a");
   const selectB = document.getElementById("compare-player-b");
@@ -759,9 +770,11 @@ const renderCompare = async () => {
     aiB.textContent = `${Math.round(projB.runs)} runs · ${Math.round(projB.wickets)} wickets`;
     aiStatus.textContent = "AI projections for next match.";
   } catch (error) {
-    aiStatus.textContent = "AI projection failed. Please try again.";
-    aiA.textContent = "-";
-    aiB.textContent = "-";
+    const fallbackA = fallbackProjection(playerA);
+    const fallbackB = fallbackProjection(playerB);
+    aiA.textContent = `${fallbackA.runs} runs · ${fallbackA.wickets} wickets`;
+    aiB.textContent = `${fallbackB.runs} runs · ${fallbackB.wickets} wickets`;
+    aiStatus.textContent = `AI projection failed: ${error?.message || "Unknown error"}. Showing stat-based estimate.`;
     console.error(error);
   }
 };
