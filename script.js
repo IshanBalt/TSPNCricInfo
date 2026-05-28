@@ -530,6 +530,14 @@ const formatCompareValue = (value) => {
   return Number.isInteger(value) ? value.toString() : value.toFixed(2);
 };
 
+const formatOptionalNumber = (value) => {
+  if (value === "" || value === null || value === undefined) {
+    return "-";
+  }
+  const numericValue = Number(value);
+  return Number.isFinite(numericValue) ? formatCompareValue(numericValue) : String(value);
+};
+
 const buildCompareRows = (playerA, playerB) => {
   const rows = [
     { label: "Runs", key: "runs", better: "higher" },
@@ -888,72 +896,92 @@ const loadSheetData = async () => {
 
 let games = [];
 
-const fetchGamesCsv = async (gid) => {
-  const url = `https://docs.google.com/spreadsheets/d/${GAMES_SHEET_ID}/export?format=csv&gid=${gid}`;
+const fetchGamesWorkbook = async () => {
+  const url = `https://docs.google.com/spreadsheets/d/${GAMES_SHEET_ID}/export?format=xlsx`;
   const response = await fetch(url, { cache: "no-store" });
   if (!response.ok) {
-    throw new Error(`Games sheet fetch failed (${response.status}).`);
+    throw new Error(`Games workbook fetch failed (${response.status}).`);
   }
-  return response.text();
+  if (typeof XLSX === "undefined") {
+    throw new Error("XLSX library is not available.");
+  }
+  const buffer = await response.arrayBuffer();
+  return XLSX.read(buffer, { type: "array" });
 };
 
-const parseGamesCsv = (text) => {
-  const rows = parseCsvRows(text);
-  if (!rows || rows.length < 2) return null;
-
-  // find header row (look for player/name or runs)
-  let headerIndex = rows.findIndex((r) => r.some((c) => /player|name|runs|wicket|wickets/i.test(c)));
-  if (headerIndex === -1) {
-    headerIndex = 0;
+const parseGameSheet = (worksheet, sheetName) => {
+  const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, raw: false, defval: "" });
+  if (!rows || rows.length < 2) {
+    return null;
   }
 
-  const header = rows[headerIndex].map((h) => (h || "").toString().trim().toLowerCase());
-  const dataRows = [];
+  const header = rows[0].map((cell) => String(cell || "").trim());
+  const dataRows = rows
+    .slice(1)
+    .filter((row) => row.some((cell) => String(cell || "").trim() !== ""))
+    .map((row) => {
+      const entry = {};
+      header.forEach((column, index) => {
+        const key = column.toLowerCase().replace(/\s+/g, "_");
+        entry[key] = row[index] !== undefined ? row[index] : "";
+      });
+      return entry;
+    });
 
-  for (let i = headerIndex + 1; i < rows.length; i += 1) {
-    const r = rows[i];
-    if (!r || r.every((c) => !c)) break;
-    const obj = {};
-    for (let j = 0; j < header.length; j += 1) {
-      const key = (header[j] || "").replace(/\s+/g, "_");
-      obj[key] = r[j] !== undefined ? r[j] : "";
-    }
-    dataRows.push(obj);
+  if (dataRows.length === 0) {
+    return null;
   }
 
-  if (dataRows.length === 0) return null;
-
-  // normalize numeric fields
-  dataRows.forEach((row) => {
-    for (const k of Object.keys(row)) {
-      const v = row[k];
-      const num = Number(String(v).replace(/[^0-9.-]/g, ""));
-      if (String(v).trim() !== "" && !Number.isNaN(num)) {
-        row[k] = num;
+  const normalizedRows = dataRows.map((row) => {
+    const nextRow = { ...row };
+    for (const key of Object.keys(nextRow)) {
+      const value = nextRow[key];
+      const numericValue = Number(String(value).replace(/[^0-9.-]/g, ""));
+      if (String(value).trim() !== "" && !Number.isNaN(numericValue)) {
+        nextRow[key] = numericValue;
       }
     }
+    return nextRow;
   });
 
-  return { header, rows: dataRows };
+  const winner = normalizedRows.find((row) => String(row.winner || "").trim());
+  const players = normalizedRows.map((row) => row.player || row.player_ || row.name || "").filter(Boolean);
+
+  return {
+    name: sheetName,
+    header,
+    rows: normalizedRows,
+    winner: winner?.winner || "",
+    winnerScore: winner?.winner_score || "",
+    winnerIndex: winner?.winner_index || "",
+    playerCount: players.length,
+  };
 };
 
 const loadGamesData = async () => {
   games = [];
-  // Try likely gids 0..20 to discover published tabs; skip failures
-  const maxGid = 20;
-  for (let gid = 0; gid <= maxGid; gid += 1) {
-    try {
-      const text = await fetchGamesCsv(gid);
-      const parsed = parseGamesCsv(text);
-      if (parsed) {
-        games.push({ gid, parsed });
-      }
-    } catch (error) {
-      // ignore missing/unauthorized tabs
+  const status = document.getElementById("games-status");
+  if (status) {
+    status.textContent = "Loading published game sheets...";
+  }
+  const workbook = await fetchGamesWorkbook();
+  const gameSheetNames = workbook.SheetNames.filter((sheetName) => /^Game\d+$/i.test(sheetName))
+    .sort((a, b) => Number(a.replace(/\D+/g, "")) - Number(b.replace(/\D+/g, "")));
+
+  for (const sheetName of gameSheetNames) {
+    const worksheet = workbook.Sheets[sheetName];
+    const parsed = parseGameSheet(worksheet, sheetName);
+    if (parsed) {
+      games.push(parsed);
     }
   }
   // allow future dynamic growth — store in session for quick access
   sessionStorage.setItem("tspnGames", JSON.stringify(games));
+  if (status) {
+    status.textContent = games.length > 0
+      ? `Loaded ${games.length} published game sheets.`
+      : "No published game sheets were found.";
+  }
   return games;
 };
 
@@ -981,52 +1009,53 @@ const renderGames = () => {
   games.forEach((g, idx) => {
     const card = document.createElement("article");
     card.className = "card game-card";
-    const title = `Game ${idx + 1} (gid=${g.gid})`;
+    const title = g.name || `Game ${idx + 1}`;
+    const lead = g.winner ? `${g.winner}${g.winnerScore !== "" ? ` won by ${g.winnerScore}` : ""}` : "Game summary";
 
-    // build table
+    card.innerHTML = `
+      <div class="card-header">
+        <div>
+          <div class="card-kicker">${title}</div>
+          <h3 class="card-title">${lead}</h3>
+        </div>
+        <span class="pill">${g.playerCount} players</span>
+      </div>
+    `;
+
+    const summary = document.createElement("div");
+    summary.className = "strip-list";
+    summary.append(
+      stripItem("Winner", g.winner || "-"),
+      stripItem("Winner score", formatOptionalNumber(g.winnerScore)),
+      stripItem("Winner index", formatOptionalNumber(g.winnerIndex))
+    );
+    card.appendChild(summary);
+
     const table = document.createElement("table");
     table.className = "game-table";
     const thead = document.createElement("thead");
     const headerRow = document.createElement("tr");
-    g.parsed.header.forEach((h) => {
+    g.header.forEach((h) => {
       const th = document.createElement("th");
-      th.textContent = h.replace(/_/g, " ");
+      th.textContent = h;
       headerRow.appendChild(th);
     });
     thead.appendChild(headerRow);
     table.appendChild(thead);
 
     const tbody = document.createElement("tbody");
-    g.parsed.rows.forEach((r) => {
+    g.rows.forEach((row) => {
       const tr = document.createElement("tr");
-      g.parsed.header.forEach((h) => {
+      g.header.forEach((h) => {
+        const key = h.toLowerCase().replace(/\s+/g, "_");
         const td = document.createElement("td");
-        const v = r[h] !== undefined ? r[h] : "";
-        td.textContent = v;
+        td.textContent = row[key] !== undefined ? row[key] : "";
         tr.appendChild(td);
       });
       tbody.appendChild(tr);
     });
     table.appendChild(tbody);
-
-    // compute totals if runs column exists
-    const runsKey = g.parsed.header.find((h) => /runs|score|total/i.test(h));
-    let totalRuns = null;
-    if (runsKey) {
-      totalRuns = g.parsed.rows.reduce((sum, row) => {
-        const v = Number(row[runsKey]);
-        return sum + (Number.isFinite(v) ? v : 0);
-      }, 0);
-    }
-
-    card.innerHTML = `<div class="card-header"><h3>${title}</h3></div>`;
     card.appendChild(table);
-    if (totalRuns !== null) {
-      const footer = document.createElement("div");
-      footer.className = "card-footer";
-      footer.textContent = `Total runs (detected '${runsKey}'): ${totalRuns}`;
-      card.appendChild(footer);
-    }
     container.appendChild(card);
   });
 };
