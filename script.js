@@ -460,6 +460,83 @@ const clampRating = (value) => {
 
 const formatRating = (value) => clampRating(value).toFixed(1);
 
+let runsChart = null;
+let wicketsChart = null;
+
+const getChartColors = (count) => {
+  const palette = [
+    "#d81f26",
+    "#f2b705",
+    "#121212",
+    "#f08b4f",
+    "#2f7d32",
+    "#3f6ab8",
+    "#7e2f8e",
+    "#8c564b",
+  ];
+  const colors = [];
+  for (let i = 0; i < count; i += 1) {
+    colors.push(palette[i % palette.length]);
+  }
+  return colors;
+};
+
+const renderRatingsCharts = () => {
+  const runsCanvas = document.getElementById("runs-chart");
+  const wicketsCanvas = document.getElementById("wickets-chart");
+  if (!runsCanvas || !wicketsCanvas || typeof Chart === "undefined") {
+    return;
+  }
+
+  const labels = players.map((player) => player.name);
+  const runsData = players.map((player) => player.runs);
+  const wicketsData = players.map((player) => player.wickets);
+  const colors = getChartColors(players.length);
+
+  if (runsChart) {
+    runsChart.destroy();
+  }
+  if (wicketsChart) {
+    wicketsChart.destroy();
+  }
+
+  runsChart = new Chart(runsCanvas, {
+    type: "pie",
+    data: {
+      labels,
+      datasets: [
+        {
+          data: runsData,
+          backgroundColor: colors,
+        },
+      ],
+    },
+    options: {
+      plugins: {
+        legend: { position: "bottom" },
+      },
+    },
+  });
+
+  wicketsChart = new Chart(wicketsCanvas, {
+    type: "pie",
+    data: {
+      labels,
+      datasets: [
+        {
+          data: wicketsData,
+          backgroundColor: colors,
+        },
+      ],
+    },
+    options: {
+      plugins: {
+        legend: { position: "bottom" },
+      },
+    },
+  });
+};
+
 const computeBattingRating = (player) => {
   const runsScore = Math.min(player.runs / 300, 1) * 4;
   const avgScore = Math.min(player.average / 50, 1) * 3;
@@ -516,6 +593,8 @@ const renderRatings = () => {
     `;
     grid.appendChild(card);
   });
+
+  renderRatingsCharts();
 };
 
 const formatCompareValue = (value) => {

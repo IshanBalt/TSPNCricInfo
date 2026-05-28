@@ -35,12 +35,28 @@
         <div class="section-header">
           <h1>AI player ratings</h1>
           <p>
-            Batting and bowling ratings are generated after each CSV upload and scored
+            Batting and bowling ratings are generated after each Google Sheet sync and scored
             from 0.0 to 10.0.
           </p>
         </div>
         <div class="rating-status" id="rating-status"></div>
         <div class="rating-grid" id="ratings-grid"></div>
+        <div class="ratings-charts">
+          <article class="chart-card">
+            <div class="chart-header">
+              <h3>Runs share</h3>
+              <span class="chart-kicker">Percent of total runs</span>
+            </div>
+            <canvas id="runs-chart" height="220"></canvas>
+          </article>
+          <article class="chart-card">
+            <div class="chart-header">
+              <h3>Wickets share</h3>
+              <span class="chart-kicker">Percent of total wickets</span>
+            </div>
+            <canvas id="wickets-chart" height="220"></canvas>
+          </article>
+        </div>
       </section>
     </main>
 
@@ -48,6 +64,7 @@
       <p>Made for the TSPN community. Ratings powered by Groq.</p>
     </footer>
 
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="script.js"></script>
   </body>
 </html>
