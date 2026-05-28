@@ -677,6 +677,34 @@ main {
   min-height: 1.6rem;
 }
 
+/* Space the generate button from the results */
+.simulation-controls {
+  margin-bottom: 1.8rem;
+  display: flex;
+  gap: 0.8rem;
+}
+
+/* Winner/loser highlighting */
+.sim-team {
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+.sim-team.winner {
+  border-color: #2f7d32;
+  box-shadow: 0 20px 40px rgba(47,125,50,0.08);
+  transform: translateY(-4px);
+}
+.sim-team.loser {
+  opacity: 0.95;
+}
+.pill.winner {
+  background: linear-gradient(90deg, #2f7d32, #66bb6a);
+  color: white;
+}
+.pill.loser {
+  background: rgba(18,18,18,0.06);
+  color: var(--tspn-dark);
+}
+
 .ai-badge {
   background: rgba(18, 18, 18, 0.1);
   color: var(--tspn-dark);

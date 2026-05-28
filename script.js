@@ -784,12 +784,12 @@ const renderSimulation = () => {
   wrapper.innerHTML = `
     <div class="sim-teams">
       <article class="card sim-team" id="team-a">
-        <div class="card-header"><div><div class="card-kicker">Team A</div><h3 class="card-title">-</h3></div><div class="pill" id="team-a-win">-</div></div>
+        <div class="card-header"><div><div class="card-kicker">Team A</div><h3 class="card-title"></h3></div><div class="pill" id="team-a-win">-</div></div>
         <div class="sim-players" id="team-a-players"></div>
         <div class="sim-stats" id="team-a-stats"></div>
       </article>
       <article class="card sim-team" id="team-b">
-        <div class="card-header"><div><div class="card-kicker">Team B</div><h3 class="card-title">-</h3></div><div class="pill" id="team-b-win">-</div></div>
+        <div class="card-header"><div><div class="card-kicker">Team B</div><h3 class="card-title"></h3></div><div class="pill" id="team-b-win">-</div></div>
         <div class="sim-players" id="team-b-players"></div>
         <div class="sim-stats" id="team-b-stats"></div>
       </article>
@@ -859,6 +859,35 @@ const generateAndShowSimulation = () => {
   const teamBPill = document.getElementById("team-b-win");
   if (teamAPill) teamAPill.textContent = `${win.a}%`;
   if (teamBPill) teamBPill.textContent = `${win.b}%`;
+
+  // Highlight higher-percent team (apply winner/loser classes)
+  const teamAEl = document.getElementById("team-a");
+  const teamBEl = document.getElementById("team-b");
+  if (teamAEl) {
+    teamAEl.classList.remove("winner", "loser");
+  }
+  if (teamBEl) {
+    teamBEl.classList.remove("winner", "loser");
+  }
+  if (teamAPill) {
+    teamAPill.classList.remove("winner", "loser");
+  }
+  if (teamBPill) {
+    teamBPill.classList.remove("winner", "loser");
+  }
+  const aNum = Number(win.a || 0);
+  const bNum = Number(win.b || 0);
+  if (aNum > bNum) {
+    if (teamAEl) teamAEl.classList.add("winner");
+    if (teamBEl) teamBEl.classList.add("loser");
+    if (teamAPill) teamAPill.classList.add("winner");
+    if (teamBPill) teamBPill.classList.add("loser");
+  } else if (bNum > aNum) {
+    if (teamBEl) teamBEl.classList.add("winner");
+    if (teamAEl) teamAEl.classList.add("loser");
+    if (teamBPill) teamBPill.classList.add("winner");
+    if (teamAPill) teamAPill.classList.add("loser");
+  }
 
   // compare rows
   const rows = buildTeamCompareRows(teamA, teamB);
