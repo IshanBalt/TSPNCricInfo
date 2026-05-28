@@ -1071,74 +1071,73 @@ const computeTrend = (values) => {
 
 const updateProfileCharts = (playerName) => {
   const stats = computePlayerGameStats(playerName);
-  
-  if (!stats || stats.length === 0) {
-    const runsContainer = document.getElementById("profile-runs-chart");
-    const wktsContainer = document.getElementById("profile-wickets-chart");
-    if (runsContainer) runsContainer.innerHTML = "<p style='color: #999; padding: 1rem;'>No game data available.</p>";
-    if (wktsContainer) wktsContainer.innerHTML = "<p style='color: #999; padding: 1rem;'>No game data available.</p>";
-    return;
-  }
-
-  const runsData = stats.map((s) => (Number.isFinite(s.runs) ? s.runs : null));
-  const wktsData = stats.map((s) => (Number.isFinite(s.wickets) ? s.wickets : null));
+  const hasGameData = stats && stats.length > 0;
 
   // Render progress bars for runs and wickets per game
   const runsContainer = document.getElementById("profile-runs-chart");
-  if (runsContainer) {
-    runsContainer.innerHTML = "";
-    const nonNullRuns = runsData.filter((v) => v !== null);
-    const maxRuns = nonNullRuns.length > 0 ? Math.max(...nonNullRuns) : 1;
-    const barsWrapper = document.createElement("div");
-    barsWrapper.style.cssText = "display: flex; flex-direction: column; gap: 0.75rem;";
-    
-    stats.forEach((stat) => {
-      const runs = stat.runs !== null ? stat.runs : 0;
-      const percent = maxRuns > 0 ? (runs / maxRuns) * 100 : 0;
-      
-      const row = document.createElement("div");
-      row.style.cssText = "display: flex; flex-direction: column; gap: 0.25rem;";
-      row.innerHTML = `
-        <div style="font-size: 0.85rem; font-weight: 500; color: #666;">${stat.game || "Game"}</div>
-        <div style="display: flex; align-items: center; gap: 0.5rem;">
-          <div style="flex: 1; height: 28px; background: #f0f0f0; border-radius: 4px; overflow: hidden; border: 1px solid #e0e0e0;">
-            <div style="height: 100%; width: ${Math.min(100, percent)}%; background: linear-gradient(90deg, #d81f26, #ff4d52); transition: width 0.3s ease; display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; color: white; font-size: 0.75rem; font-weight: 600;"></div>
-          </div>
-          <span style="font-size: 0.85rem; font-weight: 600; min-width: 3rem; text-align: right; color: #333;">${runs}</span>
-        </div>
-      `;
-      barsWrapper.appendChild(row);
-    });
-    runsContainer.appendChild(barsWrapper);
-  }
-
-  // Wickets progress bars
   const wktsContainer = document.getElementById("profile-wickets-chart");
-  if (wktsContainer) {
-    wktsContainer.innerHTML = "";
-    const nonNullWkts = wktsData.filter((v) => v !== null);
-    const maxWkts = nonNullWkts.length > 0 ? Math.max(...nonNullWkts) : 1;
-    const barsWrapper = document.createElement("div");
-    barsWrapper.style.cssText = "display: flex; flex-direction: column; gap: 0.75rem;";
-    
-    stats.forEach((stat) => {
-      const wickets = stat.wickets !== null ? stat.wickets : 0;
-      const percent = maxWkts > 0 ? (wickets / maxWkts) * 100 : 0;
+  
+  if (!hasGameData) {
+    if (runsContainer) runsContainer.innerHTML = "<p style='color: #999; padding: 1rem;'>No game data available.</p>";
+    if (wktsContainer) wktsContainer.innerHTML = "<p style='color: #999; padding: 1rem;'>No game data available.</p>";
+  } else {
+    const runsData = stats.map((s) => (Number.isFinite(s.runs) ? s.runs : null));
+    const wktsData = stats.map((s) => (Number.isFinite(s.wickets) ? s.wickets : null));
+
+    if (runsContainer) {
+      runsContainer.innerHTML = "";
+      const nonNullRuns = runsData.filter((v) => v !== null);
+      const maxRuns = nonNullRuns.length > 0 ? Math.max(...nonNullRuns) : 1;
+      const barsWrapper = document.createElement("div");
+      barsWrapper.style.cssText = "display: flex; flex-direction: column; gap: 0.75rem;";
       
-      const row = document.createElement("div");
-      row.style.cssText = "display: flex; flex-direction: column; gap: 0.25rem;";
-      row.innerHTML = `
-        <div style="font-size: 0.85rem; font-weight: 500; color: #666;">${stat.game || "Game"}</div>
-        <div style="display: flex; align-items: center; gap: 0.5rem;">
-          <div style="flex: 1; height: 28px; background: #f0f0f0; border-radius: 4px; overflow: hidden; border: 1px solid #e0e0e0;">
-            <div style="height: 100%; width: ${Math.min(100, percent)}%; background: linear-gradient(90deg, #121212, #424242); transition: width 0.3s ease; display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; color: white; font-size: 0.75rem; font-weight: 600;"></div>
+      stats.forEach((stat) => {
+        const runs = stat.runs !== null ? stat.runs : 0;
+        const percent = maxRuns > 0 ? (runs / maxRuns) * 100 : 0;
+        
+        const row = document.createElement("div");
+        row.style.cssText = "display: flex; flex-direction: column; gap: 0.25rem;";
+        row.innerHTML = `
+          <div style="font-size: 0.85rem; font-weight: 500; color: #666;">${stat.game || "Game"}</div>
+          <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <div style="flex: 1; height: 28px; background: #f0f0f0; border-radius: 4px; overflow: hidden; border: 1px solid #e0e0e0;">
+              <div style="height: 100%; width: ${Math.min(100, percent)}%; background: linear-gradient(90deg, #d81f26, #ff4d52); transition: width 0.3s ease; display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; color: white; font-size: 0.75rem; font-weight: 600;"></div>
+            </div>
+            <span style="font-size: 0.85rem; font-weight: 600; min-width: 3rem; text-align: right; color: #333;">${runs}</span>
           </div>
-          <span style="font-size: 0.85rem; font-weight: 600; min-width: 3rem; text-align: right; color: #333;">${wickets}</span>
-        </div>
-      `;
-      barsWrapper.appendChild(row);
-    });
-    wktsContainer.appendChild(barsWrapper);
+        `;
+        barsWrapper.appendChild(row);
+      });
+      runsContainer.appendChild(barsWrapper);
+    }
+
+    // Wickets progress bars
+    if (wktsContainer) {
+      wktsContainer.innerHTML = "";
+      const nonNullWkts = wktsData.filter((v) => v !== null);
+      const maxWkts = nonNullWkts.length > 0 ? Math.max(...nonNullWkts) : 1;
+      const barsWrapper = document.createElement("div");
+      barsWrapper.style.cssText = "display: flex; flex-direction: column; gap: 0.75rem;";
+      
+      stats.forEach((stat) => {
+        const wickets = stat.wickets !== null ? stat.wickets : 0;
+        const percent = maxWkts > 0 ? (wickets / maxWkts) * 100 : 0;
+        
+        const row = document.createElement("div");
+        row.style.cssText = "display: flex; flex-direction: column; gap: 0.25rem;";
+        row.innerHTML = `
+          <div style="font-size: 0.85rem; font-weight: 500; color: #666;">${stat.game || "Game"}</div>
+          <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <div style="flex: 1; height: 28px; background: #f0f0f0; border-radius: 4px; overflow: hidden; border: 1px solid #e0e0e0;">
+              <div style="height: 100%; width: ${Math.min(100, percent)}%; background: linear-gradient(90deg, #121212, #424242); transition: width 0.3s ease; display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; color: white; font-size: 0.75rem; font-weight: 600;"></div>
+            </div>
+            <span style="font-size: 0.85rem; font-weight: 600; min-width: 3rem; text-align: right; color: #333;">${wickets}</span>
+          </div>
+        `;
+        barsWrapper.appendChild(row);
+      });
+      wktsContainer.appendChild(barsWrapper);
+    }
   }
 
   // Radar: compute metrics
@@ -1147,9 +1146,10 @@ const updateProfileCharts = (playerName) => {
   const maxWkts = Math.max(1, ...players.map((p) => Number(p.wickets) || 0));
   const runsScore = Math.min(10, ((Number(player.runs) || 0) / maxRuns) * 10);
   const srScore = Math.min(10, (Number(player.strikeRate) || 0) / 200 * 10);
-  const cons = stddev(stats.map((s) => s.runs).filter((n) => Number.isFinite(n)));
-  const meanRuns = mean(stats.map((s) => s.runs).filter((n) => Number.isFinite(n)));
-  const consistencyScore = meanRuns === 0 ? 5 : Math.max(0, Math.min(10, (1 - cons / (meanRuns + 1)) * 10));
+  
+  const cons = hasGameData ? stddev(stats.map((s) => s.runs).filter((n) => Number.isFinite(n))) : 5;
+  const meanRuns = hasGameData ? mean(stats.map((s) => s.runs).filter((n) => Number.isFinite(n))) : 0;
+  const consistencyScore = hasGameData ? (meanRuns === 0 ? 5 : Math.max(0, Math.min(10, (1 - cons / (meanRuns + 1)) * 10))) : 5;
   const econScore = Math.min(10, player.economy > 0 ? (10 / Number(player.economy)) : 0);
   const wktsScore = Math.min(10, ((Number(player.wickets) || 0) / maxWkts) * 10);
   const overall = (runsScore + srScore + consistencyScore + econScore + wktsScore) / 5;
@@ -1176,8 +1176,8 @@ const updateProfileCharts = (playerName) => {
   }
 
   // Trend tags
-  const runsDataValues = stats.map((s) => s.runs);
-  const wktsDataValues = stats.map((s) => s.wickets);
+  const runsDataValues = hasGameData ? stats.map((s) => s.runs) : [];
+  const wktsDataValues = hasGameData ? stats.map((s) => s.wickets) : [];
   const runsTrend = computeTrend(runsDataValues);
   const wktsTrend = computeTrend(wktsDataValues);
   const runsTag = document.getElementById("profile-runs-trend");
