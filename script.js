@@ -1071,6 +1071,15 @@ const computeTrend = (values) => {
 
 const updateProfileCharts = (playerName) => {
   const stats = computePlayerGameStats(playerName);
+  
+  if (!stats || stats.length === 0) {
+    const runsContainer = document.getElementById("profile-runs-chart");
+    const wktsContainer = document.getElementById("profile-wickets-chart");
+    if (runsContainer) runsContainer.innerHTML = "<p style='color: #999; padding: 1rem;'>No game data available.</p>";
+    if (wktsContainer) wktsContainer.innerHTML = "<p style='color: #999; padding: 1rem;'>No game data available.</p>";
+    return;
+  }
+
   const runsData = stats.map((s) => (Number.isFinite(s.runs) ? s.runs : null));
   const wktsData = stats.map((s) => (Number.isFinite(s.wickets) ? s.wickets : null));
 
@@ -1078,7 +1087,8 @@ const updateProfileCharts = (playerName) => {
   const runsContainer = document.getElementById("profile-runs-chart");
   if (runsContainer) {
     runsContainer.innerHTML = "";
-    const maxRuns = Math.max(1, ...runsData.filter((v) => v !== null));
+    const nonNullRuns = runsData.filter((v) => v !== null);
+    const maxRuns = nonNullRuns.length > 0 ? Math.max(...nonNullRuns) : 1;
     const barsWrapper = document.createElement("div");
     barsWrapper.style.cssText = "display: flex; flex-direction: column; gap: 0.75rem;";
     
@@ -1091,10 +1101,10 @@ const updateProfileCharts = (playerName) => {
       row.innerHTML = `
         <div style="font-size: 0.85rem; font-weight: 500; color: #666;">${stat.game || "Game"}</div>
         <div style="display: flex; align-items: center; gap: 0.5rem;">
-          <div style="flex: 1; height: 24px; background: #f0f0f0; border-radius: 4px; overflow: hidden;">
-            <div style="height: 100%; width: ${Math.min(100, percent)}%; background: #d81f26; transition: width 0.3s ease;"></div>
+          <div style="flex: 1; height: 28px; background: #f0f0f0; border-radius: 4px; overflow: hidden; border: 1px solid #e0e0e0;">
+            <div style="height: 100%; width: ${Math.min(100, percent)}%; background: linear-gradient(90deg, #d81f26, #ff4d52); transition: width 0.3s ease; display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; color: white; font-size: 0.75rem; font-weight: 600;"></div>
           </div>
-          <span style="font-size: 0.8rem; font-weight: 600; min-width: 2.5rem; text-align: right;">${runs}</span>
+          <span style="font-size: 0.85rem; font-weight: 600; min-width: 3rem; text-align: right; color: #333;">${runs}</span>
         </div>
       `;
       barsWrapper.appendChild(row);
@@ -1106,7 +1116,8 @@ const updateProfileCharts = (playerName) => {
   const wktsContainer = document.getElementById("profile-wickets-chart");
   if (wktsContainer) {
     wktsContainer.innerHTML = "";
-    const maxWkts = Math.max(1, ...wktsData.filter((v) => v !== null));
+    const nonNullWkts = wktsData.filter((v) => v !== null);
+    const maxWkts = nonNullWkts.length > 0 ? Math.max(...nonNullWkts) : 1;
     const barsWrapper = document.createElement("div");
     barsWrapper.style.cssText = "display: flex; flex-direction: column; gap: 0.75rem;";
     
@@ -1119,10 +1130,10 @@ const updateProfileCharts = (playerName) => {
       row.innerHTML = `
         <div style="font-size: 0.85rem; font-weight: 500; color: #666;">${stat.game || "Game"}</div>
         <div style="display: flex; align-items: center; gap: 0.5rem;">
-          <div style="flex: 1; height: 24px; background: #f0f0f0; border-radius: 4px; overflow: hidden;">
-            <div style="height: 100%; width: ${Math.min(100, percent)}%; background: #121212; transition: width 0.3s ease;"></div>
+          <div style="flex: 1; height: 28px; background: #f0f0f0; border-radius: 4px; overflow: hidden; border: 1px solid #e0e0e0;">
+            <div style="height: 100%; width: ${Math.min(100, percent)}%; background: linear-gradient(90deg, #121212, #424242); transition: width 0.3s ease; display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; color: white; font-size: 0.75rem; font-weight: 600;"></div>
           </div>
-          <span style="font-size: 0.8rem; font-weight: 600; min-width: 2.5rem; text-align: right;">${wickets}</span>
+          <span style="font-size: 0.85rem; font-weight: 600; min-width: 3rem; text-align: right; color: #333;">${wickets}</span>
         </div>
       `;
       barsWrapper.appendChild(row);
