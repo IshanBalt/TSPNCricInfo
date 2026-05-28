@@ -11,6 +11,15 @@ const PLAYERS_STORAGE_KEY = "tspnPlayers";
 const RECORDS_STORAGE_KEY = "tspnRecords";
 const RATINGS_STORAGE_KEY = "tspnRatings";
 const RATINGS_SIGNATURE_KEY = "tspnRatingsSignature";
+const OVERSEAS_PLAYER_NAME = "Kruthik";
+const OVERSEAS_PLAYER_ICON = "✈";
+
+const formatPlayerDisplayName = (name) => {
+  if (name === OVERSEAS_PLAYER_NAME) {
+    return `${name} ${OVERSEAS_PLAYER_ICON}`;
+  }
+  return name;
+};
 
 let players = [
   {
@@ -200,8 +209,8 @@ const renderHome = () => {
     highlights.innerHTML = "";
     highlights.append(
       highlightBlock("Highest total", `${records.highestTotal.value}`),
-      highlightBlock("Orange cap", records.orangeCap),
-      highlightBlock("Purple cap", records.purpleCap),
+      highlightBlock("Orange cap", formatPlayerDisplayName(records.orangeCap)),
+      highlightBlock("Purple cap", formatPlayerDisplayName(records.purpleCap)),
       highlightBlock("Lowest total", `${records.lowestTotal.value}`)
     );
   }
@@ -214,11 +223,11 @@ const renderHome = () => {
     const bestStrike = [...players].sort((a, b) => b.strikeRate - a.strikeRate)[0];
 
     leaders.append(
-      leaderCard("Top run getter", topRuns.name, `${topRuns.runs} runs`),
-      leaderCard("Top wicket taker", topWickets.name, `${topWickets.wickets} wickets`),
+      leaderCard("Top run getter", formatPlayerDisplayName(topRuns.name), `${topRuns.runs} runs`),
+      leaderCard("Top wicket taker", formatPlayerDisplayName(topWickets.name), `${topWickets.wickets} wickets`),
       leaderCard(
         "Best strike rate",
-        bestStrike.name,
+        formatPlayerDisplayName(bestStrike.name),
         formatDecimal(bestStrike.strikeRate)
       )
     );
@@ -246,7 +255,7 @@ const renderPlayers = () => {
     players.forEach((player) => {
       const row = document.createElement("tr");
       row.innerHTML = `
-        <td>${player.name}</td>
+        <td>${formatPlayerDisplayName(player.name)}</td>
         <td>${player.runs}</td>
         <td>${player.innings}</td>
         <td>${formatDecimal(player.average)}</td>
@@ -274,7 +283,7 @@ const renderPlayers = () => {
         <div class="card-header">
           <div>
             <div class="card-kicker">Player</div>
-            <h3 class="card-title">${player.name}</h3>
+            <h3 class="card-title">${formatPlayerDisplayName(player.name)}</h3>
           </div>
           <span class="pill">${player.innings} inns</span>
         </div>
@@ -343,8 +352,8 @@ const renderRecords = () => {
     const mostInnings = [...players].sort((a, b) => b.innings - a.innings)[0];
 
     summary.append(
-      stripItem("Best batting avg", `${bestAvg.name} (${formatDecimal(bestAvg.average)})`),
-      stripItem("Most innings", `${mostInnings.name} (${mostInnings.innings})`),
+      stripItem("Best batting avg", `${formatPlayerDisplayName(bestAvg.name)} (${formatDecimal(bestAvg.average)})`),
+      stripItem("Most innings", `${formatPlayerDisplayName(mostInnings.name)} (${mostInnings.innings})`),
       stripItem("Total balls faced", players.reduce((sum, p) => sum + p.ballsFaced, 0)),
       stripItem("Total balls bowled", players.reduce((sum, p) => sum + p.ballsBowled, 0))
     );
@@ -413,7 +422,7 @@ const renderRatingsCharts = () => {
     return;
   }
 
-  const labels = players.map((player) => player.name);
+  const labels = players.map((player) => formatPlayerDisplayName(player.name));
   const runsData = players.map((player) => player.runs);
   const wicketsData = players.map((player) => player.wickets);
   const colors = getChartColors(players.length);
@@ -501,7 +510,7 @@ const renderRatings = () => {
     card.className = "rating-card";
     card.innerHTML = `
       <div class="rating-header">
-        <h3>${player.name}</h3>
+        <h3>${formatPlayerDisplayName(player.name)}</h3>
         <div class="rating-number">${overallValue}</div>
       </div>
       <div class="rating-row">
@@ -672,8 +681,8 @@ const renderCompare = async () => {
     return;
   }
 
-  aiNameA.textContent = playerA.name;
-  aiNameB.textContent = playerB.name;
+  aiNameA.textContent = formatPlayerDisplayName(playerA.name);
+  aiNameB.textContent = formatPlayerDisplayName(playerB.name);
 
   const rows = buildCompareRows(playerA, playerB);
   grid.innerHTML = rows
@@ -826,7 +835,7 @@ const generateAndShowSimulation = () => {
       .map(
         (p) => `
         <div class="player-pill sim-player">
-          <strong>${p.name}</strong>
+          <strong>${formatPlayerDisplayName(p.name)}</strong>
           <div class="small">Runs: ${p.runs} · Wkts: ${p.wickets}</div>
         </div>`
       )
@@ -941,7 +950,7 @@ const initCompare = () => {
     options.forEach((name) => {
       const option = document.createElement("option");
       option.value = name;
-      option.textContent = name;
+      option.textContent = formatPlayerDisplayName(name);
       select.appendChild(option);
     });
   };
@@ -1266,7 +1275,7 @@ const renderGames = () => {
         if (nm) {
           const li = document.createElement("li");
           li.className = "player-pill";
-          li.textContent = nm;
+          li.textContent = formatPlayerDisplayName(nm);
           playersList.appendChild(li);
         }
       });
@@ -1299,7 +1308,7 @@ const renderGames = () => {
         const key = h.toLowerCase().replace(/\s+/g, "_");
         const td = document.createElement("td");
         const value = row[key] !== undefined && row[key] !== null ? row[key] : "";
-        td.textContent = typeof value === "number" ? formatOptionalNumber(value) : String(value);
+        td.textContent = typeof value === "number" ? formatOptionalNumber(value) : formatPlayerDisplayName(String(value));
         tr.appendChild(td);
       });
       tbody.appendChild(tr);
