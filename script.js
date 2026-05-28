@@ -1026,8 +1026,7 @@ const renderGames = () => {
     summary.className = "strip-list";
     summary.append(
       stripItem("Winner", g.winner || "-"),
-      stripItem("Winner score", formatOptionalNumber(g.winnerScore)),
-      stripItem("Winner index", formatOptionalNumber(g.winnerIndex))
+      stripItem("Winner score", formatOptionalNumber(g.winnerScore))
     );
     card.appendChild(summary);
 
@@ -1058,7 +1057,9 @@ const renderGames = () => {
     table.className = "stats-table game-table";
     const thead = document.createElement("thead");
     const headerRow = document.createElement("tr");
-    g.header.forEach((h) => {
+    // Filter out winner-related columns from the table
+    const filteredHeader = g.header.filter((h) => !/winner(_|\s)?(index|score)?/i.test(h));
+    filteredHeader.forEach((h) => {
       const th = document.createElement("th");
       th.textContent = h;
       headerRow.appendChild(th);
@@ -1069,10 +1070,9 @@ const renderGames = () => {
     const tbody = document.createElement("tbody");
     g.rows.forEach((row) => {
       const tr = document.createElement("tr");
-      g.header.forEach((h) => {
+      filteredHeader.forEach((h) => {
         const key = h.toLowerCase().replace(/\s+/g, "_");
         const td = document.createElement("td");
-        // ensure player names are strings (fall back to empty string)
         const value = row[key] !== undefined && row[key] !== null ? row[key] : "";
         td.textContent = typeof value === "number" ? formatOptionalNumber(value) : String(value);
         tr.appendChild(td);
