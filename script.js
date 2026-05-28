@@ -936,9 +936,10 @@ const parseGameSheet = (worksheet, sheetName) => {
     const nextRow = { ...row };
     for (const key of Object.keys(nextRow)) {
       const value = nextRow[key];
-      const numericValue = Number(String(value).replace(/[^0-9.-]/g, ""));
-      if (String(value).trim() !== "" && !Number.isNaN(numericValue)) {
-        nextRow[key] = numericValue;
+      const raw = String(value);
+      const cleaned = raw.replace(/[^0-9.-]/g, "");
+      if (raw.trim() !== "" && cleaned !== "" && !Number.isNaN(Number(cleaned))) {
+        nextRow[key] = Number(cleaned);
       }
     }
     return nextRow;
@@ -951,9 +952,9 @@ const parseGameSheet = (worksheet, sheetName) => {
     name: sheetName,
     header,
     rows: normalizedRows,
-    winner: winner?.winner || "",
-    winnerScore: winner?.winner_score || "",
-    winnerIndex: winner?.winner_index || "",
+    winner: winner?.winner ?? "",
+    winnerScore: winner?.winner_score ?? "",
+    winnerIndex: winner?.winner_index ?? "",
     playerCount: players.length,
   };
 };
