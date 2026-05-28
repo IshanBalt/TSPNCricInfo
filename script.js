@@ -2,7 +2,7 @@ const ACCESS_CODE = "1892651";
 const ACCESS_SESSION_KEY = "tspnAccessSession";
 const ADMIN_CODE = "980827";
 const GROQ_API_KEY = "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";
-const GROQ_MODELS = ["llama-3.3-70b-versatile", "llama-3.1-70b-instruct", "llama-3.1-8b-instant"];
+const GROQ_MODEL = "llama-3.1-8b-instant";
 const REMOTE_DATA_URL = "/.netlify/functions/data";
 const SHEET_ID = "1Rp9dZHtcBhyMqhsQuEi9eDEcjE_-M5xCtWt8XwOwm00";
 const SHEET_STATS_GID = "0";
@@ -460,6 +460,22 @@ const clampRating = (value) => {
 
 const formatRating = (value) => clampRating(value).toFixed(1);
 
+const computeBattingRating = (player) => {
+  const runsScore = Math.min(player.runs / 300, 1) * 4;
+  const avgScore = Math.min(player.average / 50, 1) * 3;
+  const srScore = Math.min(player.strikeRate / 200, 1) * 2;
+  const milestoneScore = Math.min(player.halfCenturies * 0.4 + player.centuries * 0.8, 1) * 1;
+  return clampRating(runsScore + avgScore + srScore + milestoneScore);
+};
+
+const computeBowlingRating = (player) => {
+  const wicketScore = Math.min(player.wickets / 15, 1) * 5;
+  const economyBase = player.economy > 0 ? Math.min(10 / player.economy, 1) : 0;
+  const economyScore = economyBase * 3;
+  const volumeScore = Math.min(player.ballsBowled / 120, 1) * 2;
+  return clampRating(wicketScore + economyScore + volumeScore);
+};
+
 const renderRatings = () => {
   const grid = document.getElementById("ratings-grid");
   const status = document.getElementById("rating-status");
@@ -470,8 +486,8 @@ const renderRatings = () => {
   const hasRatings = Object.keys(ratings).length > 0;
   if (status) {
     status.textContent = hasRatings
-      ? "Ratings generated from the latest CSV upload."
-      : "Upload a CSV to generate ratings.";
+      ? "Ratings generated from the latest Google Sheet sync."
+      : "Sync the Google Sheet to generate ratings.";
   }
 
   players.forEach((player) => {
@@ -502,38 +518,57 @@ const renderRatings = () => {
   });
 };
 
-const extractJsonFromText = (text) => {
-  const direct = text?.trim();
-  if (!direct) {
-    throw new Error("Empty response from Groq.");
+const formatCompareValue = (value) => {
+  if (!Number.isFinite(value)) {
+    return "-";
   }
-  try {
-    return JSON.parse(direct);
-  } catch (error) {
-    // Continue to regex extraction.
-  }
-  const match = direct.match(/{[\s\S]*}/);
-  if (!match) {
-    throw new Error("No JSON object found in Groq response.");
-  }
-  return JSON.parse(match[0]);
+  return Number.isInteger(value) ? value.toString() : value.toFixed(2);
 };
 
-const requestGroqRating = async (player) => {
+const buildCompareRows = (playerA, playerB) => {
+  const rows = [
+    { label: "Runs", key: "runs", better: "higher" },
+    { label: "Average", key: "average", better: "higher" },
+    { label: "Strike rate", key: "strikeRate", better: "higher" },
+    { label: "Wickets", key: "wickets", better: "higher" },
+    { label: "Economy", key: "economy", better: "lower" },
+  ];
+
+  return rows.map((row) => {
+    const valueA = Number(playerA?.[row.key] ?? 0);
+    const valueB = Number(playerB?.[row.key] ?? 0);
+    const scoreA = row.better === "lower" ? (valueA > 0 ? 1 / valueA : 0) : valueA;
+    const scoreB = row.better === "lower" ? (valueB > 0 ? 1 / valueB : 0) : valueB;
+    const total = scoreA + scoreB;
+    const percentA = total > 0 ? (scoreA / total) * 100 : 50;
+    const percentB = 100 - percentA;
+    return {
+      label: row.label,
+      valueA,
+      valueB,
+      percentA,
+      percentB,
+    };
+  });
+};
+
+const requestGroqProjection = async (player) => {
   if (!GROQ_API_KEY) {
     throw new Error("Missing Groq API key.");
   }
-  const basePayload = {
-    temperature: 0,
+  const payload = {
+    model: GROQ_MODEL,
+    temperature: 0.2,
     messages: [
       {
         role: "system",
         content:
-          "You rate cricket players. Return strict JSON only. Ratings must be numbers from 0.0 to 10.0 with one decimal place.",
+          "You predict cricket player next-match outcomes. Return strict JSON only.",
       },
       {
         role: "user",
-        content: `Provide battingRating and bowlingRating for this player based only on the stats. Output JSON: { "battingRating": number, "bowlingRating": number }.
+        content: `Predict next-match batting runs and wickets taken based only on these stats.
+Return JSON: { "runs": number, "wickets": number }.
 
 Player stats:
 Name: ${player.name}
@@ -547,80 +582,149 @@ Wickets Taken: ${player.wickets}
 Runs Given: ${player.runsGiven}
 Economy: ${player.economy}
 Half-Centuries: ${player.halfCenturies}
-Centuries: ${player.centuries}`
+Centuries: ${player.centuries}`,
       },
     ],
   };
 
-  let lastError;
-  for (const model of GROQ_MODELS) {
-    const payload = { ...basePayload, model };
-    let response;
-    try {
-      response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${GROQ_API_KEY}`,
-        },
-        body: JSON.stringify(payload),
-      });
-    } catch (error) {
-      lastError = new Error("Network error reaching Groq API.");
-      break;
-    }
+  const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${GROQ_API_KEY}`,
+    },
+    body: JSON.stringify(payload),
+  });
 
-    let data;
-    try {
-      data = await response.json();
-    } catch (error) {
-      lastError = new Error("Groq API returned non-JSON response.");
-      break;
-    }
-
-    if (!response.ok) {
-      const detail = data?.error?.message || data?.error || response.statusText;
-      const detailText = typeof detail === "string" ? detail : JSON.stringify(detail);
-      const error = new Error(`Groq API error (${response.status}): ${detailText}`);
-      const lower = detailText.toLowerCase();
-      const isModelError = lower.includes("decommissioned")
-        || lower.includes("no longer supported")
-        || (lower.includes("model") && lower.includes("not found"));
-      lastError = error;
-      if (isModelError) {
-        continue;
-      }
-      throw error;
-    }
-
-    const message = data?.choices?.[0]?.message?.content || "";
-    const parsed = extractJsonFromText(message);
-    return {
-      batting: clampRating(Number(parsed.battingRating)),
-      bowling: clampRating(Number(parsed.bowlingRating)),
-    };
+  let data;
+  try {
+    data = await response.json();
+  } catch (error) {
+    throw new Error("Groq API returned non-JSON response.");
   }
-  throw lastError || new Error("All Groq models failed.");
+
+  if (!response.ok) {
+    const detail = data?.error?.message || data?.error || response.statusText;
+    throw new Error(`Groq API error (${response.status}): ${detail}`);
+  }
+
+  const message = data?.choices?.[0]?.message?.content || "";
+  let parsed;
+  try {
+    parsed = JSON.parse(message);
+  } catch (error) {
+    throw new Error("Groq response was not valid JSON.");
+  }
+
+  return {
+    runs: Math.max(0, Number(parsed.runs) || 0),
+    wickets: Math.max(0, Number(parsed.wickets) || 0),
+  };
+};
+
+const renderCompare = async () => {
+  const selectA = document.getElementById("compare-player-a");
+  const selectB = document.getElementById("compare-player-b");
+  const grid = document.getElementById("compare-grid");
+  const aiStatus = document.getElementById("compare-ai-status");
+  const aiA = document.getElementById("compare-ai-a");
+  const aiB = document.getElementById("compare-ai-b");
+  const aiNameA = document.getElementById("compare-ai-name-a");
+  const aiNameB = document.getElementById("compare-ai-name-b");
+
+  if (!selectA || !selectB || !grid || !aiStatus || !aiA || !aiB || !aiNameA || !aiNameB) {
+    return;
+  }
+
+  const playerA = players.find((player) => player.name === selectA.value);
+  const playerB = players.find((player) => player.name === selectB.value);
+  if (!playerA || !playerB) {
+    grid.innerHTML = "";
+    aiStatus.textContent = "Select two players to compare.";
+    aiNameA.textContent = "Player A";
+    aiNameB.textContent = "Player B";
+    aiA.textContent = "-";
+    aiB.textContent = "-";
+    return;
+  }
+
+  aiNameA.textContent = playerA.name;
+  aiNameB.textContent = playerB.name;
+
+  const rows = buildCompareRows(playerA, playerB);
+  grid.innerHTML = rows
+    .map(
+      (row) => `
+      <div class="compare-row">
+        <div class="compare-label">${row.label}</div>
+        <div class="compare-values">
+          <span>${formatCompareValue(row.valueA)}</span>
+          <span>${formatCompareValue(row.valueB)}</span>
+        </div>
+        <div class="compare-bar">
+          <div class="compare-fill compare-a" style="width: ${row.percentA.toFixed(1)}%"></div>
+          <div class="compare-fill compare-b" style="width: ${row.percentB.toFixed(1)}%"></div>
+        </div>
+      </div>
+    `
+    )
+    .join("");
+
+  aiStatus.textContent = "Generating AI projections...";
+  try {
+    const [projA, projB] = await Promise.all([
+      requestGroqProjection(playerA),
+      requestGroqProjection(playerB),
+    ]);
+    aiA.textContent = `${Math.round(projA.runs)} runs · ${Math.round(projA.wickets)} wickets`;
+    aiB.textContent = `${Math.round(projB.runs)} runs · ${Math.round(projB.wickets)} wickets`;
+    aiStatus.textContent = "AI projections for next match.";
+  } catch (error) {
+    aiStatus.textContent = "AI projection failed. Please try again.";
+    aiA.textContent = "-";
+    aiB.textContent = "-";
+    console.error(error);
+  }
+};
+
+const initCompare = () => {
+  const selectA = document.getElementById("compare-player-a");
+  const selectB = document.getElementById("compare-player-b");
+  if (!selectA || !selectB) {
+    return;
+  }
+
+  const options = players
+    .map((player) => player.name)
+    .sort((a, b) => a.localeCompare(b));
+
+  const buildOptions = (select) => {
+    select.innerHTML = "<option value=\"\">Select player</option>";
+    options.forEach((name) => {
+      const option = document.createElement("option");
+      option.value = name;
+      option.textContent = name;
+      select.appendChild(option);
+    });
+  };
+
+  buildOptions(selectA);
+  buildOptions(selectB);
+
+  selectA.addEventListener("change", renderCompare);
+  selectB.addEventListener("change", renderCompare);
 };
 
 const generateRatings = async () => {
   ratings = {};
-  let failures = 0;
-  const errors = [];
   for (const player of players) {
-    try {
-      const rating = await requestGroqRating(player);
-      ratings[player.name] = rating;
-    } catch (error) {
-      failures += 1;
-      const message = error?.message || "Unknown Groq error.";
-      errors.push({ player: player.name, message });
-      ratings[player.name] = { batting: 0, bowling: 0 };
-      console.error("Rating failed", player.name, error);
-    }
+    ratings[player.name] = {
+      batting: Number(computeBattingRating(player).toFixed(1)),
+      bowling: Number(computeBowlingRating(player).toFixed(1)),
+    };
   }
   storeData();
-  return { failures, total: players.length, errors };
+  return { failures: 0, total: players.length, errors: [] };
 };
 
 const parseCsvRows = (text) => {
@@ -900,6 +1004,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     if (page === "ratings") {
       renderRatings();
+    }
+    if (page === "compare") {
+      initCompare();
+      renderCompare();
     }
   };
 

@@ -480,6 +480,118 @@ main {
   min-height: 1rem;
 }
 
+.compare-selectors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.compare-select {
+  width: 100%;
+  padding: 0.7rem 1rem;
+  border-radius: 999px;
+  border: 1px solid rgba(18, 18, 18, 0.2);
+  font-size: 0.95rem;
+  background: white;
+}
+
+.compare-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.compare-row {
+  background: white;
+  border-radius: 1rem;
+  border: 1px solid var(--tspn-border);
+  padding: 1rem 1.2rem;
+  box-shadow: 0 12px 24px rgba(18, 18, 18, 0.08);
+  display: grid;
+  gap: 0.6rem;
+}
+
+.compare-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font-weight: 700;
+  color: rgba(18, 18, 18, 0.6);
+}
+
+.compare-values {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 700;
+}
+
+.compare-bar {
+  height: 12px;
+  background: rgba(18, 18, 18, 0.08);
+  border-radius: 999px;
+  overflow: hidden;
+  display: flex;
+}
+
+.compare-fill {
+  height: 100%;
+}
+
+.compare-fill.compare-a {
+  background: linear-gradient(90deg, #d81f26, #f2b705);
+}
+
+.compare-fill.compare-b {
+  background: linear-gradient(90deg, #121212, #6b6b6b);
+}
+
+.compare-ai-card {
+  background: white;
+  border-radius: 1.2rem;
+  border: 1px solid var(--tspn-border);
+  padding: 1.4rem;
+  margin-bottom: 1.6rem;
+  box-shadow: 0 16px 30px rgba(18, 18, 18, 0.1);
+}
+
+.compare-ai-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.compare-ai-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+}
+
+.compare-ai-name {
+  text-transform: uppercase;
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  color: rgba(18, 18, 18, 0.6);
+  font-weight: 700;
+}
+
+.compare-ai-value {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.ai-badge {
+  background: rgba(18, 18, 18, 0.1);
+  color: var(--tspn-dark);
+  font-weight: 700;
+  font-size: 0.7rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
 body.access-locked {
   overflow: hidden;
 }

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TSPN Cricinfo | Compare</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Sans:wght@300;400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-page="compare">
+    <header class="site-header">
+      <div class="brand">
+        <span class="brand-mark">TSPN</span>
+        <div class="brand-text">
+          <span class="brand-title">Cricinfo</span>
+          <span class="brand-tag">Community Cricket Hub</span>
+        </div>
+      </div>
+      <nav class="nav">
+        <a class="nav-link" href="index.html">Home</a>
+        <a class="nav-link" href="players.html">Players</a>
+        <a class="nav-link" href="records.html">Records</a>
+        <a class="nav-link" href="ratings.html">Ratings</a>
+        <a class="nav-link is-active" href="compare.html">Compare</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="section">
+        <div class="section-header">
+          <h1>Compare players</h1>
+          <p>Pick two players to compare their latest stats and AI projections.</p>
+        </div>
+        <div class="compare-selectors">
+          <div>
+            <label class="compare-label">Player A</label>
+            <select class="compare-select" id="compare-player-a"></select>
+          </div>
+          <div>
+            <label class="compare-label">Player B</label>
+            <select class="compare-select" id="compare-player-b"></select>
+          </div>
+        </div>
+
+        <div class="compare-ai-card">
+          <div class="compare-ai-header">
+            <div>
+              <h3>AI next-match projection</h3>
+              <p id="compare-ai-status">Select two players to compare.</p>
+            </div>
+            <span class="ai-badge">AI</span>
+          </div>
+          <div class="compare-ai-grid">
+            <div>
+              <div class="compare-ai-name" id="compare-ai-name-a">Player A</div>
+              <div class="compare-ai-value" id="compare-ai-a">-</div>
+            </div>
+            <div>
+              <div class="compare-ai-name" id="compare-ai-name-b">Player B</div>
+              <div class="compare-ai-value" id="compare-ai-b">-</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="compare-grid" id="compare-grid"></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>Made for the TSPN community. Projections powered by Groq.</p>
+    </footer>
+
+    <script src="script.js"></script>
+  </body>
+</html>
