@@ -179,79 +179,6 @@ const fetchSheetCsv = async (gid) => {
   return response.text();
 };
 
-const loadSheetData = async () => {
-  const csvText = await fetchSheetCsv(SHEET_STATS_GID);
-  const parsed = parseCsvData(csvText);
-  players = parsed.players;
-  const parsedRecords = parsed.records || {};
-  updateRecordsFromPlayers(parsedRecords);
-  if (parsedRecords.orangeCap) {
-    records.orangeCap = parsedRecords.orangeCap;
-  }
-  if (parsedRecords.purpleCap) {
-    records.purpleCap = parsedRecords.purpleCap;
-  }
-  storeData();
-};
-
-const applyRemoteData = (data) => {
-  if (!data || typeof data !== "object") {
-    return false;
-  }
-  if (Array.isArray(data.players) && data.players.length > 0) {
-    players = data.players;
-  }
-  if (data.records && typeof data.records === "object") {
-    records = data.records;
-  }
-  if (data.ratings && typeof data.ratings === "object") {
-    ratings = data.ratings;
-  }
-  return true;
-};
-
-const loadRemoteData = async () => {
-  try {
-    const response = await fetch(REMOTE_DATA_URL, { cache: "no-store" });
-    if (!response.ok) {
-      return false;
-    }
-    const data = await response.json();
-    if (!applyRemoteData(data)) {
-      return false;
-    }
-    storeData();
-    return true;
-  } catch (error) {
-    return false;
-  }
-};
-
-const saveRemoteData = async () => {
-  const payload = {
-    players,
-    records,
-    ratings,
-    updatedAt: new Date().toISOString(),
-  };
-  const response = await fetch(REMOTE_DATA_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  let data = null;
-  try {
-    data = await response.json();
-  } catch (error) {
-    if (!response.ok) {
-      throw new Error(`Remote sync failed (${response.status}).`);
-    }
-  }
-  if (!response.ok) {
-    const detail = data?.error || response.statusText || "Remote sync failed.";
-    throw new Error(`Remote sync failed (${response.status}): ${detail}`);
-  }
-  return data;
 };
 
 const updateRecordsFromPlayers = (parsedRecords = {}) => {
@@ -760,23 +687,11 @@ const renderCompare = async () => {
     )
     .join("");
 
-  aiStatus.textContent = "Generating AI projections...";
-  try {
-    const [projA, projB] = await Promise.all([
-      requestGroqProjection(playerA),
-      requestGroqProjection(playerB),
-    ]);
-    aiA.textContent = `${Math.round(projA.runs)} runs · ${Math.round(projA.wickets)} wickets`;
-    aiB.textContent = `${Math.round(projB.runs)} runs · ${Math.round(projB.wickets)} wickets`;
-    aiStatus.textContent = "AI projections for next match.";
-  } catch (error) {
-    const fallbackA = fallbackProjection(playerA);
-    const fallbackB = fallbackProjection(playerB);
-    aiA.textContent = `${fallbackA.runs} runs · ${fallbackA.wickets} wickets`;
-    aiB.textContent = `${fallbackB.runs} runs · ${fallbackB.wickets} wickets`;
-    aiStatus.textContent = `AI projection failed: ${error?.message || "Unknown error"}. Showing stat-based estimate.`;
-    console.error(error);
-  }
+  aiStatus.textContent = "AI projections for next match.";
+  const fallbackA = fallbackProjection(playerA);
+  const fallbackB = fallbackProjection(playerB);
+  aiA.textContent = `${fallbackA.runs} runs · ${fallbackA.wickets} wickets`;
+  aiB.textContent = `${fallbackB.runs} runs · ${fallbackB.wickets} wickets`;
 };
 
 const initCompare = () => {
