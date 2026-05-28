@@ -622,6 +622,61 @@ main {
   font-weight: 700;
 }
 
+/* Simulation page styles */
+.simulation-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 1.6rem;
+}
+.sim-teams {
+  display: flex;
+  gap: 1.2rem;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.sim-team {
+  flex: 1 1 320px;
+  min-width: 260px;
+  padding: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+.sim-players {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.sim-player {
+  background: linear-gradient(90deg, rgba(216,31,38,0.04), rgba(242,183,5,0.02));
+  border: 1px solid rgba(18,18,18,0.06);
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.8rem;
+  font-weight: 700;
+}
+.sim-stats {
+  display: grid;
+  gap: 0.5rem;
+}
+.sim-compare {
+  display: grid;
+  gap: 0.8rem;
+}
+
+/* Win pill emphasis */
+#team-a-win, #team-b-win {
+  font-weight: 800;
+  font-size: 1.15rem;
+  padding: 0.35rem 0.9rem;
+  background: rgba(216,31,38,0.12);
+  color: var(--tspn-dark);
+}
+
+/* Remove small dash by making empty title visually subtle */
+.sim-team .card-title {
+  min-height: 1.6rem;
+}
+
 .ai-badge {
   background: rgba(18, 18, 18, 0.1);
   color: var(--tspn-dark);
