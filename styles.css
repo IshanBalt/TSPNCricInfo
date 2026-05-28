@@ -369,6 +369,20 @@ main {
   font-weight: 700;
 }
 
+/* Layout for small lists of strip items (used in game cards summary) */
+.strip-list {
+  display: flex;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0.6rem 0 1rem 0;
+}
+.strip-list .strip-item {
+  padding: 0.85rem 1rem;
+  border-radius: 0.9rem;
+  min-width: 140px;
+}
+
 .table-wrap {
   overflow-x: auto;
   border-radius: 1.2rem;
