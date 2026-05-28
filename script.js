@@ -1697,13 +1697,6 @@ document.addEventListener("DOMContentLoaded", () => {
         console.error(error);
       }
     }
-    if (page === "profiles") {
-      try {
-        await loadGamesData();
-      } catch (error) {
-        console.error(error);
-      }
-    }
     if (page === "games") {
       try {
         await loadGamesData();
