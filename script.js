@@ -179,8 +179,6 @@ const fetchSheetCsv = async (gid) => {
   return response.text();
 };
 
-};
-
 const updateRecordsFromPlayers = (parsedRecords = {}) => {
   const topRuns = [...players].sort((a, b) => b.runs - a.runs)[0];
   const topWickets = [...players].sort((a, b) => b.wickets - a.wickets)[0];
