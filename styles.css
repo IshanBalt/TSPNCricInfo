@@ -258,6 +258,11 @@ main {
 .game-card {
   padding: 1rem 1.2rem;
 }
+.games-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1rem;
+}
 .game-players {
   display: flex;
   gap: 0.5rem;
@@ -725,6 +730,25 @@ main {
   letter-spacing: 0.2em;
   text-transform: uppercase;
 }
+
+/* Profiles page styles */
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+.trend-tag {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 0.85rem;
+  margin-left: 0.5rem;
+}
+.trend-tag.upwards { background: linear-gradient(90deg,#2f7d32,#66bb6a); color: white; }
+.trend-tag.downwards { background: linear-gradient(90deg,#d81f26,#f08b4f); color: white; }
+.trend-tag.static { background: rgba(18,18,18,0.06); color: var(--tspn-dark); }
 
 body.access-locked {
   overflow: hidden;

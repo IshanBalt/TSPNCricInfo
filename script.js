@@ -396,6 +396,9 @@ const formatRating = (value) => clampRating(value).toFixed(1);
 
 let runsChart = null;
 let wicketsChart = null;
+let profileRunsChart = null;
+let profileWicketsChart = null;
+let profileRadarChart = null;
 
 const getChartColors = (count) => {
   const palette = [
@@ -962,6 +965,177 @@ const initCompare = () => {
   selectB.addEventListener("change", renderCompare);
 };
 
+// --- Profiles page: per-player trends and radar ---
+const ensureProfilesNav = () => {
+  const nav = document.querySelector(".nav");
+  if (!nav) return;
+  if (!nav.querySelector('a[href="profiles.html"]')) {
+    const a = document.createElement("a");
+    a.className = "nav-link";
+    a.href = "profiles.html";
+    a.textContent = "Profiles";
+    nav.appendChild(a);
+  }
+};
+
+const findHeaderKey = (hdr, regex) => {
+  const idx = hdr.findIndex((h) => regex.test(h));
+  return idx === -1 ? null : hdr[idx].toLowerCase().replace(/\s+/g, "_");
+};
+
+const computePlayerGameStats = (playerName) => {
+  const stats = [];
+  for (const g of games || []) {
+    const header = g.header || [];
+    const nameIndex = header.findIndex((h) => /player|name/i.test(h));
+    const nameKey = nameIndex !== -1 ? header[nameIndex].toLowerCase().replace(/\s+/g, "_") : null;
+    const runsKey = findHeaderKey(header, /runs?|score|batting.*runs|runs_scored/i);
+    const wktsKey = findHeaderKey(header, /wicket|wkts|wickets_taken|wickets/i);
+
+    let foundRow = null;
+    if (nameKey) {
+      foundRow = g.rows.find((r) => {
+        const candidate = String(r[nameKey] ?? "").trim();
+        return candidate === playerName || candidate.includes(playerName);
+      });
+    }
+
+    const runs = foundRow && runsKey ? Number(foundRow[runsKey] ?? null) : null;
+    const wickets = foundRow && wktsKey ? Number(foundRow[wktsKey] ?? null) : null;
+    stats.push({ game: g.name || "", runs: Number.isFinite(runs) ? runs : null, wickets: Number.isFinite(wickets) ? wickets : null });
+  }
+  return stats;
+};
+
+const mean = (arr) => {
+  const v = arr.filter((n) => Number.isFinite(n));
+  if (v.length === 0) return 0;
+  return v.reduce((s, x) => s + x, 0) / v.length;
+};
+
+const stddev = (arr) => {
+  const v = arr.filter((n) => Number.isFinite(n));
+  if (v.length === 0) return 0;
+  const m = mean(v);
+  const variance = v.reduce((s, x) => s + (x - m) ** 2, 0) / v.length;
+  return Math.sqrt(variance);
+};
+
+const computeTrend = (values) => {
+  const v = values.filter((n) => Number.isFinite(n));
+  if (v.length < 2) return "static";
+  const N = 3;
+  const recent = v.slice(-N);
+  const previous = v.slice(-2 * N, -N);
+  const recentMean = mean(recent);
+  const prevMean = mean(previous.length ? previous : v.slice(0, Math.max(1, v.length - recent.length)));
+  const eps = 0.08; // 8% threshold
+  if (prevMean === 0) {
+    return recentMean > 0 ? "upwards" : "static";
+  }
+  if (recentMean >= prevMean * (1 + eps)) return "upwards";
+  if (recentMean <= prevMean * (1 - eps)) return "downwards";
+  return "static";
+};
+
+const updateProfileCharts = (playerName) => {
+  const stats = computePlayerGameStats(playerName);
+  const labels = stats.map((s) => s.game || "");
+  const runsData = stats.map((s) => (Number.isFinite(s.runs) ? s.runs : null));
+  const wktsData = stats.map((s) => (Number.isFinite(s.wickets) ? s.wickets : null));
+
+  // Runs chart
+  const runsCanvas = document.getElementById("profile-runs-chart");
+  if (runsCanvas && typeof Chart !== "undefined") {
+    if (profileRunsChart) profileRunsChart.destroy();
+    profileRunsChart = new Chart(runsCanvas, {
+      type: "line",
+      data: { labels, datasets: [{ label: "Runs", data: runsData, borderColor: "#d81f26", backgroundColor: "rgba(216,31,38,0.08)", tension: 0.2 }] },
+      options: { scales: { y: { beginAtZero: true } } },
+    });
+  }
+
+  // Wickets chart
+  const wktsCanvas = document.getElementById("profile-wickets-chart");
+  if (wktsCanvas && typeof Chart !== "undefined") {
+    if (profileWicketsChart) profileWicketsChart.destroy();
+    profileWicketsChart = new Chart(wktsCanvas, {
+      type: "line",
+      data: { labels, datasets: [{ label: "Wickets", data: wktsData, borderColor: "#121212", backgroundColor: "rgba(18,18,18,0.06)", tension: 0.2 }] },
+      options: { scales: { y: { beginAtZero: true } } },
+    });
+  }
+
+  // Radar: compute metrics
+  const player = players.find((p) => p.name === playerName) || {};
+  const maxRuns = Math.max(1, ...players.map((p) => Number(p.runs) || 0));
+  const maxWkts = Math.max(1, ...players.map((p) => Number(p.wickets) || 0));
+  const runsScore = Math.min(10, ((Number(player.runs) || 0) / maxRuns) * 10);
+  const srScore = Math.min(10, (Number(player.strikeRate) || 0) / 200 * 10);
+  const cons = stddev(stats.map((s) => s.runs).filter((n) => Number.isFinite(n)));
+  const meanRuns = mean(stats.map((s) => s.runs).filter((n) => Number.isFinite(n)));
+  const consistencyScore = meanRuns === 0 ? 5 : Math.max(0, Math.min(10, (1 - cons / (meanRuns + 1)) * 10));
+  const econScore = Math.min(10, player.economy > 0 ? (10 / Number(player.economy)) : 0);
+  const wktsScore = Math.min(10, ((Number(player.wickets) || 0) / maxWkts) * 10);
+  const overall = (runsScore + srScore + consistencyScore + econScore + wktsScore) / 5;
+
+  const radarCanvas = document.getElementById("profile-radar-chart");
+  if (radarCanvas && typeof Chart !== "undefined") {
+    if (profileRadarChart) profileRadarChart.destroy();
+    profileRadarChart = new Chart(radarCanvas, {
+      type: "radar",
+      data: {
+        labels: ["Runs", "Strike rate", "Consistency", "Economy", "Wickets", "Overall"],
+        datasets: [
+          {
+            label: playerName,
+            data: [runsScore, srScore, consistencyScore, econScore, wktsScore, overall],
+            backgroundColor: "rgba(216,31,38,0.12)",
+            borderColor: "#d81f26",
+            pointBackgroundColor: "#fff",
+          },
+        ],
+      },
+      options: { scales: { r: { beginAtZero: true, max: 10 } } },
+    });
+  }
+
+  // Trend tags
+  const runsTrend = computeTrend(runsData);
+  const wktsTrend = computeTrend(wktsData);
+  const runsTag = document.getElementById("profile-runs-trend");
+  const wktsTag = document.getElementById("profile-wkts-trend");
+  if (runsTag) {
+    runsTag.textContent = runsTrend === "upwards" ? "Upwards" : runsTrend === "downwards" ? "Downwards" : "Static";
+    runsTag.className = `trend-tag ${runsTrend}`;
+  }
+  if (wktsTag) {
+    wktsTag.textContent = wktsTrend === "upwards" ? "Upwards" : wktsTrend === "downwards" ? "Downwards" : "Static";
+    wktsTag.className = `trend-tag ${wktsTrend}`;
+  }
+};
+
+const initProfiles = () => {
+  ensureProfilesNav();
+  const select = document.getElementById("profile-player-select");
+  if (!select) return;
+  select.innerHTML = "";
+  const empty = document.createElement("option");
+  empty.value = "";
+  empty.textContent = "Select player";
+  select.appendChild(empty);
+  players.map((p) => p.name).sort((a, b) => a.localeCompare(b)).forEach((name) => {
+    const opt = document.createElement("option");
+    opt.value = name;
+    opt.textContent = name;
+    select.appendChild(opt);
+  });
+  select.addEventListener("change", (e) => {
+    const name = e.target.value;
+    if (name) updateProfileCharts(name);
+  });
+};
+
 const generateRatings = async () => {
   ratings = {};
   for (const player of players) {
@@ -1381,6 +1555,7 @@ const initAccessGate = () => {
 document.addEventListener("DOMContentLoaded", () => {
   loadStoredData();
   initAccessGate();
+  ensureProfilesNav();
   const page = document.body.dataset.page;
 
   const renderPage = () => {
@@ -1406,6 +1581,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (page === "games") {
       renderGames();
     }
+    if (page === "profiles") {
+      initProfiles();
+    }
   };
 
   const init = async () => {
@@ -1424,6 +1602,13 @@ document.addEventListener("DOMContentLoaded", () => {
     if (page === "simulation") {
       try {
         await refreshRatingsIfNeeded(false);
+      } catch (error) {
+        console.error(error);
+      }
+    }
+    if (page === "profiles") {
+      try {
+        await loadGamesData();
       } catch (error) {
         console.error(error);
       }

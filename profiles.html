@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>TSPN CricInfo — Profiles</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body data-page="profiles">
+  <header class="site-header">
+    <div class="brand">
+      <span class="brand-mark">TSPN</span>
+      <div class="brand-text">
+        <div class="brand-title">CricInfo</div>
+        <div class="brand-tag">League stats</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <a class="nav-link" href="index.html">Home</a>
+      <a class="nav-link" href="players.html">Players</a>
+      <a class="nav-link" href="games.html">Games</a>
+      <a class="nav-link" href="ratings.html">Ratings</a>
+      <a class="nav-link" href="compare.html">Compare</a>
+      <a class="nav-link" href="simulation.html">Simulation</a>
+      <a class="nav-link is-active" href="profiles.html">Profiles</a>
+    </nav>
+  </header>
+  <main>
+    <section class="section">
+      <div class="section-header">
+        <h2>Player Profiles</h2>
+        <p>Select a player to view per-game trends and performance radar.</p>
+      </div>
+
+      <div class="band">
+        <div class="compare-selectors">
+          <select id="profile-player-select" class="compare-select"></select>
+        </div>
+
+        <div class="profile-grid" id="profile-grid">
+          <div class="chart-card">
+            <div class="chart-header"><h3>Runs by game <span id="profile-runs-trend" class="trend-tag">-</span></h3></div>
+            <canvas id="profile-runs-chart" width="400" height="160"></canvas>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-header"><h3>Wickets by game <span id="profile-wkts-trend" class="trend-tag">-</span></h3></div>
+            <canvas id="profile-wickets-chart" width="400" height="160"></canvas>
+          </div>
+
+          <div class="chart-card" style="grid-column: span 2;">
+            <div class="chart-header"><h3>Performance radar</h3></div>
+            <canvas id="profile-radar-chart" width="600" height="360"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">&copy; TSPN</footer>
+  <script src="script.js"></script>
+</body>
+</html>
