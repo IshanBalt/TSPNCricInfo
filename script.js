@@ -1511,25 +1511,23 @@ const renderGames = () => {
     const title = g.name || `Game ${idx + 1}`;
     const lead = g.winner ? `${g.winner}${g.winnerScore !== "" ? ` won by ${g.winnerScore}` : ""}` : "Game summary";
 
-    card.innerHTML = `
-      <div class="card-header">
+    // Left section: header + summary info
+    const infoSection = document.createElement("div");
+    infoSection.style.cssText = "display: flex; flex-direction: column; gap: 0.5rem; flex-shrink: 0;";
+    infoSection.innerHTML = `
+      <div class="card-header" style="flex-direction: column; align-items: flex-start; gap: 0.5rem;">
         <div>
           <div class="card-kicker">${title}</div>
-          <h3 class="card-title">${lead}</h3>
+          <h3 class="card-title" style="margin: 0;">${lead}</h3>
         </div>
-        <span class="pill">${g.playerCount} players</span>
+      </div>
+      <div style="font-size: 0.85rem; color: #666;">
+        <strong>${g.playerCount}</strong> players
       </div>
     `;
+    card.appendChild(infoSection);
 
-    const summary = document.createElement("div");
-    summary.className = "strip-list";
-    summary.append(
-      stripItem("Winner", g.winner || "-"),
-      stripItem("Winner score", formatOptionalNumber(g.winnerScore))
-    );
-    card.appendChild(summary);
-
-    // Build a compact player list (ensures player names are visible on the card)
+    // Middle section: player list
     const nameHeaderIndex = g.header.findIndex((h) => /player|name/i.test(h));
     const nameKey = nameHeaderIndex !== -1 ? g.header[nameHeaderIndex].toLowerCase().replace(/\s+/g, "_") : null;
     if (nameKey) {
@@ -1549,14 +1547,13 @@ const renderGames = () => {
       }
     }
 
-    // Use the shared table styles for consistent appearance
+    // Right section: table
     const wrap = document.createElement("div");
     wrap.className = "table-wrap";
     const table = document.createElement("table");
     table.className = "stats-table game-table";
     const thead = document.createElement("thead");
     const headerRow = document.createElement("tr");
-    // Filter out winner-related columns from the table
     const filteredHeader = g.header.filter((h) => !/winner(_|\s)?(index|score)?/i.test(h));
     filteredHeader.forEach((h) => {
       const th = document.createElement("th");
