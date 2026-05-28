@@ -2,7 +2,6 @@ const ACCESS_CODE = "1892651";
 const ACCESS_SESSION_KEY = "tspnAccessSession";
 const GROQ_API_KEY = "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";
 const GROQ_MODEL = "llama-3.1-8b-instant";
-const REMOTE_DATA_URL = "/.netlify/functions/data";
 const SHEET_ID = "1Rp9dZHtcBhyMqhsQuEi9eDEcjE_-M5xCtWt8XwOwm00";
 const SHEET_STATS_GID = "0";
 const GAMES_SHEET_ID = "12Ot8Lh1OQSmbqcAQwhWmaf-sEnIRSXxrZpXKDOsDg4k";
