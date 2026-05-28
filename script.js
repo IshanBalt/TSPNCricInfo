@@ -802,7 +802,7 @@ const renderSimulation = () => {
 
 const generateAndShowSimulation = () => {
   if (!players || players.length < 4) {
-    alert("Not enough players to generate teams (need at least 4).`);
+    alert("Not enough players to generate teams (need at least 4).");
     return;
   }
 
