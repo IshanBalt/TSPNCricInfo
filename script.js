@@ -1019,6 +1019,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const init = async () => {
     try {
       await loadSheetData();
+    } catch (error) {
+      console.error(error);
     }
     if (page === "ratings") {
       try {
