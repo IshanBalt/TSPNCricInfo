@@ -867,6 +867,25 @@ const parseCsvData = (text) => {
   return { players: parsedPlayers, records: parsedRecords };
 };
 
+const loadSheetData = async () => {
+  try {
+    const text = await fetchSheetCsv(SHEET_STATS_GID);
+    const parsed = parseCsvData(text);
+    if (parsed && parsed.players) {
+      players = parsed.players;
+    }
+    if (parsed && parsed.records) {
+      updateRecordsFromPlayers(parsed.records);
+    } else {
+      updateRecordsFromPlayers({});
+    }
+    storeData();
+    return parsed;
+  } catch (error) {
+    throw error;
+  }
+};
+
 let games = [];
 
 const fetchGamesCsv = async (gid) => {
