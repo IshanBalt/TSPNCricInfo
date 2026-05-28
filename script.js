@@ -1000,8 +1000,40 @@ const computePlayerGameStats = (playerName) => {
       });
     }
 
-    const runs = foundRow && runsKey ? Number(foundRow[runsKey] ?? null) : null;
-    const wickets = foundRow && wktsKey ? Number(foundRow[wktsKey] ?? null) : null;
+    // Fallback: search any column values for the player name if the dedicated name column wasn't found
+    if (!foundRow) {
+      foundRow = g.rows.find((r) =>
+        Object.values(r).some((v) => String(v ?? "").toLowerCase().includes(String(playerName).toLowerCase()))
+      );
+    }
+
+    let runs = foundRow && runsKey ? Number(foundRow[runsKey] ?? null) : null;
+    let wickets = foundRow && wktsKey ? Number(foundRow[wktsKey] ?? null) : null;
+
+    // If headers for runs/wickets weren't found, try to infer from numeric columns in the row
+    if (foundRow && (runs === null || wickets === null)) {
+      const numericEntries = Object.entries(foundRow)
+        .map(([k, v]) => ({ k, v }))
+        .filter(({ v }) => Number.isFinite(v));
+
+      if ((runs === null) && numericEntries.length > 0) {
+        // pick the largest numeric value as runs (common heuristic)
+        runs = numericEntries.reduce((mx, cur) => (Number(cur.v) > mx ? Number(cur.v) : mx), -Infinity);
+        if (!Number.isFinite(runs)) runs = null;
+      }
+
+      if ((wickets === null) && numericEntries.length > 0) {
+        // pick a small-number candidate (<=15) as wickets if available, otherwise the smallest numeric value
+        const small = numericEntries.map((e) => Number(e.v)).filter((n) => n >= 0 && n <= 15);
+        if (small.length > 0) {
+          wickets = Math.min(...small);
+        } else {
+          const vals = numericEntries.map((e) => Number(e.v));
+          wickets = Math.min(...vals);
+        }
+        if (!Number.isFinite(wickets)) wickets = null;
+      }
+    }
     stats.push({ game: g.name || "", runs: Number.isFinite(runs) ? runs : null, wickets: Number.isFinite(wickets) ? wickets : null });
   }
   return stats;
