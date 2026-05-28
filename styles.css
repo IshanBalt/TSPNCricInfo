@@ -705,6 +705,16 @@ main {
   color: var(--tspn-dark);
 }
 
+/* Explicit coloring for win % numbers: green for winner, red for loser */
+#team-a-win.winner, #team-b-win.winner {
+  background: linear-gradient(90deg, #2f7d32, #66bb6a);
+  color: white;
+}
+#team-a-win.loser, #team-b-win.loser {
+  background: linear-gradient(90deg, #d81f26, #f08b4f);
+  color: white;
+}
+
 .ai-badge {
   background: rgba(18, 18, 18, 0.1);
   color: var(--tspn-dark);
