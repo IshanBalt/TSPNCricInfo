@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TSPN Cricinfo | Simulation</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Sans:wght@300;400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-page="simulation">
+    <header class="site-header">
+      <div class="brand">
+        <span class="brand-mark">TSPN</span>
+        <div class="brand-text">
+          <span class="brand-title">Cricinfo</span>
+          <span class="brand-tag">Community Cricket Hub</span>
+        </div>
+      </div>
+      <nav class="nav">
+        <a class="nav-link" href="index.html">Home</a>
+        <a class="nav-link" href="players.html">Players</a>
+        <a class="nav-link" href="records.html">Records</a>
+        <a class="nav-link" href="ratings.html">Ratings</a>
+        <a class="nav-link" href="compare.html">Compare</a>
+        <a class="nav-link" href="games.html">Games</a>
+        <a class="nav-link is-active" href="simulation.html">Simulation</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="section">
+        <div class="section-header">
+          <h1>Team simulation</h1>
+          <p>Generate two random teams (2 players each) and compare stacked stats. Win % calculated from team ratings.</p>
+        </div>
+
+        <div class="simulation-controls">
+          <button id="sim-generate" class="btn primary">Generate teams</button>
+        </div>
+
+        <div id="simulation-result" class="simulation-grid"></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>Made for the TSPN community.</p>
+    </footer>
+
+    <script src="script.js"></script>
+  </body>
+</html>

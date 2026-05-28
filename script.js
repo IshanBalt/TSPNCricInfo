@@ -701,6 +701,201 @@ const renderCompare = async () => {
   aiB.textContent = `${fallbackB.runs} runs · ${fallbackB.wickets} wickets`;
 };
 
+// --- Simulation: random 2-player teams and win % ---
+const computePlayerOverallFromRatings = (name) => {
+  const r = ratings[name] || { batting: 0, bowling: 0 };
+  const batting = Number(r.batting) || 0;
+  const bowling = Number(r.bowling) || 0;
+  return (batting + bowling) / 2;
+};
+
+const aggregateTeamStats = (teamPlayers) => {
+  const aggregated = {
+    runs: 0,
+    innings: 0,
+    average: 0,
+    strikeRate: 0,
+    wickets: 0,
+    economy: 0,
+    overallRatings: [],
+  };
+  teamPlayers.forEach((p) => {
+    aggregated.runs += Number(p.runs) || 0;
+    aggregated.innings += Number(p.innings) || 0;
+    aggregated.average += Number(p.average) || 0;
+    aggregated.strikeRate += Number(p.strikeRate) || 0;
+    aggregated.wickets += Number(p.wickets) || 0;
+    aggregated.economy += Number(p.economy) || 0;
+    aggregated.overallRatings.push(computePlayerOverallFromRatings(p.name));
+  });
+  const count = teamPlayers.length || 1;
+  // use mean where appropriate
+  aggregated.average = aggregated.average / count;
+  aggregated.strikeRate = aggregated.strikeRate / count;
+  aggregated.economy = aggregated.economy / count;
+  aggregated.teamOverall = aggregated.overallRatings.reduce((s, v) => s + v, 0) / count;
+  return aggregated;
+};
+
+const buildTeamCompareRows = (teamA, teamB) => {
+  const rows = [
+    { label: "Runs", key: "runs", better: "higher" },
+    { label: "Average", key: "average", better: "higher" },
+    { label: "Strike rate", key: "strikeRate", better: "higher" },
+    { label: "Wickets", key: "wickets", better: "higher" },
+    { label: "Economy", key: "economy", better: "lower" },
+  ];
+
+  return rows.map((row) => {
+    const valueA = Number(teamA[row.key] ?? 0);
+    const valueB = Number(teamB[row.key] ?? 0);
+    const scoreA = row.better === "lower" ? (valueA > 0 ? 1 / valueA : 0) : valueA;
+    const scoreB = row.better === "lower" ? (valueB > 0 ? 1 / valueB : 0) : valueB;
+    const total = scoreA + scoreB;
+    const percentA = total > 0 ? (scoreA / total) * 100 : 50;
+    const percentB = 100 - percentA;
+    return {
+      label: row.label,
+      valueA,
+      valueB,
+      percentA,
+      percentB,
+    };
+  });
+};
+
+const computeWinPercent = (teamAOverall, teamBOverall) => {
+  const a = Number(teamAOverall) || 0;
+  const b = Number(teamBOverall) || 0;
+  if (a + b === 0) return { a: 50, b: 50 };
+  const pA = a / (a + b);
+  return { a: +(pA * 100).toFixed(1), b: +((1 - pA) * 100).toFixed(1) };
+};
+
+const renderSimulation = () => {
+  const container = document.getElementById("simulation-result");
+  if (!container) return;
+  container.innerHTML = "";
+
+  // create area placeholders; teams get filled when generated
+  const wrapper = document.createElement("div");
+  wrapper.className = "simulation-wrapper";
+
+  wrapper.innerHTML = `
+    <div class="sim-teams">
+      <article class="card sim-team" id="team-a">
+        <div class="card-header"><div><div class="card-kicker">Team A</div><h3 class="card-title">-</h3></div><div class="pill" id="team-a-win">-</div></div>
+        <div class="sim-players" id="team-a-players"></div>
+        <div class="sim-stats" id="team-a-stats"></div>
+      </article>
+      <article class="card sim-team" id="team-b">
+        <div class="card-header"><div><div class="card-kicker">Team B</div><h3 class="card-title">-</h3></div><div class="pill" id="team-b-win">-</div></div>
+        <div class="sim-players" id="team-b-players"></div>
+        <div class="sim-stats" id="team-b-stats"></div>
+      </article>
+    </div>
+    <div class="sim-compare" id="sim-compare"></div>
+  `;
+
+  container.appendChild(wrapper);
+};
+
+const generateAndShowSimulation = () => {
+  if (!players || players.length < 4) {
+    alert("Not enough players to generate teams (need at least 4).`);
+    return;
+  }
+
+  // shuffle copy
+  const pool = [...players];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  const teamAPlayers = pool.slice(0, 2);
+  const teamBPlayers = pool.slice(2, 4);
+
+  const teamA = aggregateTeamStats(teamAPlayers);
+  const teamB = aggregateTeamStats(teamBPlayers);
+
+  // render player lists
+  const renderPlayerList = (elId, teamPlayers) => {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    el.innerHTML = teamPlayers
+      .map(
+        (p) => `
+        <div class="player-pill sim-player">
+          <strong>${p.name}</strong>
+          <div class="small">Runs: ${p.runs} · Wkts: ${p.wickets}</div>
+        </div>`
+      )
+      .join("");
+  };
+
+  renderPlayerList("team-a-players", teamAPlayers);
+  renderPlayerList("team-b-players", teamBPlayers);
+
+  // render stats
+  const renderStats = (elId, agg) => {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    el.innerHTML = `
+      <div class="strip-item"><span>Runs</span><span>${agg.runs}</span></div>
+      <div class="strip-item"><span>Average</span><span>${formatDecimal(agg.average)}</span></div>
+      <div class="strip-item"><span>Strike rate</span><span>${formatDecimal(agg.strikeRate)}</span></div>
+      <div class="strip-item"><span>Wickets</span><span>${agg.wickets}</span></div>
+      <div class="strip-item"><span>Economy</span><span>${formatDecimal(agg.economy)}</span></div>
+      <div class="strip-item"><span>Team overall</span><span>${formatRating(agg.teamOverall)}</span></div>
+    `;
+  };
+
+  renderStats("team-a-stats", teamA);
+  renderStats("team-b-stats", teamB);
+
+  // win %
+  const win = computeWinPercent(teamA.teamOverall, teamB.teamOverall);
+  const teamAPill = document.getElementById("team-a-win");
+  const teamBPill = document.getElementById("team-b-win");
+  if (teamAPill) teamAPill.textContent = `${win.a}%`;
+  if (teamBPill) teamBPill.textContent = `${win.b}%`;
+
+  // compare rows
+  const rows = buildTeamCompareRows(teamA, teamB);
+  const compEl = document.getElementById("sim-compare");
+  if (compEl) {
+    compEl.innerHTML = rows
+      .map(
+        (row) => `
+        <div class="compare-row">
+          <div class="compare-label">${row.label}</div>
+          <div class="compare-values"><span>${formatCompareValue(row.valueA)}</span><span>${formatCompareValue(row.valueB)}</span></div>
+          <div class="compare-bar">
+            <div class="compare-fill compare-a" style="width: ${row.percentA.toFixed(1)}%"></div>
+            <div class="compare-fill compare-b" style="width: ${row.percentB.toFixed(1)}%"></div>
+          </div>
+        </div>
+      `
+      )
+      .join("");
+  }
+};
+
+const initSimulation = () => {
+  const btn = document.getElementById("sim-generate");
+  if (btn) {
+    btn.addEventListener("click", () => {
+      // ensure ratings exist
+      if (Object.keys(ratings).length === 0) {
+        // generate from current players
+        generateRatings();
+      }
+      generateAndShowSimulation();
+    });
+  }
+  renderSimulation();
+};
+
 const initCompare = () => {
   const selectA = document.getElementById("compare-player-a");
   const selectB = document.getElementById("compare-player-b");
@@ -1163,6 +1358,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (page === "ratings") {
       renderRatings();
     }
+    if (page === "simulation") {
+      initSimulation();
+    }
     if (page === "compare") {
       initCompare();
       renderCompare();
@@ -1179,6 +1377,13 @@ document.addEventListener("DOMContentLoaded", () => {
       console.error(error);
     }
     if (page === "ratings") {
+      try {
+        await refreshRatingsIfNeeded(false);
+      } catch (error) {
+        console.error(error);
+      }
+    }
+    if (page === "simulation") {
       try {
         await refreshRatingsIfNeeded(false);
       } catch (error) {
