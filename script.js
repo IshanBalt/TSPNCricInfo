@@ -1031,8 +1031,31 @@ const renderGames = () => {
     );
     card.appendChild(summary);
 
+    // Build a compact player list (ensures player names are visible on the card)
+    const nameHeaderIndex = g.header.findIndex((h) => /player|name/i.test(h));
+    const nameKey = nameHeaderIndex !== -1 ? g.header[nameHeaderIndex].toLowerCase().replace(/\s+/g, "_") : null;
+    if (nameKey) {
+      const playersList = document.createElement("ul");
+      playersList.className = "game-players";
+      g.rows.forEach((row) => {
+        const nm = row[nameKey];
+        if (nm) {
+          const li = document.createElement("li");
+          li.className = "player-pill";
+          li.textContent = nm;
+          playersList.appendChild(li);
+        }
+      });
+      if (playersList.children.length > 0) {
+        card.appendChild(playersList);
+      }
+    }
+
+    // Use the shared table styles for consistent appearance
+    const wrap = document.createElement("div");
+    wrap.className = "table-wrap";
     const table = document.createElement("table");
-    table.className = "game-table";
+    table.className = "stats-table game-table";
     const thead = document.createElement("thead");
     const headerRow = document.createElement("tr");
     g.header.forEach((h) => {
@@ -1049,13 +1072,16 @@ const renderGames = () => {
       g.header.forEach((h) => {
         const key = h.toLowerCase().replace(/\s+/g, "_");
         const td = document.createElement("td");
-        td.textContent = row[key] !== undefined ? row[key] : "";
+        // ensure player names are strings (fall back to empty string)
+        const value = row[key] !== undefined && row[key] !== null ? row[key] : "";
+        td.textContent = typeof value === "number" ? formatOptionalNumber(value) : String(value);
         tr.appendChild(td);
       });
       tbody.appendChild(tr);
     });
     table.appendChild(tbody);
-    card.appendChild(table);
+    wrap.appendChild(table);
+    card.appendChild(wrap);
     container.appendChild(card);
   });
 };
