@@ -968,13 +968,18 @@ const initCompare = () => {
 const ensureProfilesNav = () => {
   const nav = document.querySelector(".nav");
   if (!nav) return;
-  if (!nav.querySelector('a[href="profiles.html"]')) {
-    const a = document.createElement("a");
-    a.className = "nav-link";
-    a.href = "profiles.html";
-    a.textContent = "Profiles";
-    nav.appendChild(a);
-  }
+  const links = Array.from(nav.querySelectorAll("a"));
+  const exists = links.some((a) => {
+    const href = a.getAttribute("href") || "";
+    const txt = (a.textContent || "").trim().toLowerCase();
+    return href.endsWith("profiles.html") || txt === "profiles";
+  });
+  if (exists) return;
+  const a = document.createElement("a");
+  a.className = "nav-link";
+  a.href = "profiles.html";
+  a.textContent = "Profiles";
+  nav.appendChild(a);
 };
 
 const findHeaderKey = (hdr, regex) => {
@@ -1140,18 +1145,53 @@ const updateProfileCharts = (playerName) => {
     }
   }
 
-  // Radar: compute metrics
+  // Radar: compute metrics relative to the league (normalize across players)
   const player = players.find((p) => p.name === playerName) || {};
-  const maxRuns = Math.max(1, ...players.map((p) => Number(p.runs) || 0));
-  const maxWkts = Math.max(1, ...players.map((p) => Number(p.wickets) || 0));
-  const runsScore = Math.min(10, ((Number(player.runs) || 0) / maxRuns) * 10);
-  const srScore = Math.min(10, (Number(player.strikeRate) || 0) / 200 * 10);
-  
-  const cons = hasGameData ? stddev(stats.map((s) => s.runs).filter((n) => Number.isFinite(n))) : 5;
-  const meanRuns = hasGameData ? mean(stats.map((s) => s.runs).filter((n) => Number.isFinite(n))) : 0;
-  const consistencyScore = hasGameData ? (meanRuns === 0 ? 5 : Math.max(0, Math.min(10, (1 - cons / (meanRuns + 1)) * 10))) : 5;
-  const econScore = Math.min(10, player.economy > 0 ? (10 / Number(player.economy)) : 0);
-  const wktsScore = Math.min(10, ((Number(player.wickets) || 0) / maxWkts) * 10);
+
+  // Build raw arrays for each metric across league
+  const runsArr = players.map((p) => Number(p.runs) || 0);
+  const srArr = players.map((p) => Number(p.strikeRate) || 0);
+  const wktsArr = players.map((p) => Number(p.wickets) || 0);
+  const econArr = players.map((p) => (p.economy > 0 ? Number(p.economy) : Infinity));
+
+  // Consistency: compute raw consistency score per player (higher is better)
+  const consistencyRaw = players.map((pl) => {
+    const pstats = computePlayerGameStats(pl.name);
+    if (!pstats || pstats.length === 0) return 5; // fallback
+    const vals = pstats.map((s) => s.runs).filter((n) => Number.isFinite(n));
+    if (vals.length === 0) return 5;
+    const c = stddev(vals);
+    const m = mean(vals);
+    return m === 0 ? 5 : Math.max(0, Math.min(10, (1 - c / (m + 1)) * 10));
+  });
+
+  const normalize = (arr, invert = false) => {
+    const finite = arr.filter((v) => Number.isFinite(v));
+    const min = finite.length ? Math.min(...finite) : 0;
+    const max = finite.length ? Math.max(...finite) : min;
+    return (v) => {
+      if (!Number.isFinite(v)) return 0;
+      // if invert=true, better values are lower (e.g., economy)
+      const raw = invert ? (1 / (v || 1)) : v;
+      const rawMin = invert ? (1 / (max || 1)) : min;
+      const rawMax = invert ? (1 / (min || 1)) : max;
+      if (rawMax === rawMin) return 5;
+      const t = (raw - rawMin) / (rawMax - rawMin);
+      return Math.max(0, Math.min(10, t * 10));
+    };
+  };
+
+  const normRuns = normalize(runsArr);
+  const normSR = normalize(srArr);
+  const normWkts = normalize(wktsArr);
+  const normEcon = normalize(econArr, true); // lower economy is better
+  const normCons = normalize(consistencyRaw);
+
+  const runsScore = normRuns(Number(player.runs) || 0);
+  const srScore = normSR(Number(player.strikeRate) || 0);
+  const consistencyScore = normCons(consistencyRaw[players.findIndex((p) => p.name === playerName)] ?? 5);
+  const econScore = normEcon(player.economy > 0 ? Number(player.economy) : Infinity);
+  const wktsScore = normWkts(Number(player.wickets) || 0);
   const overall = (runsScore + srScore + consistencyScore + econScore + wktsScore) / 5;
 
   const radarCanvas = document.getElementById("profile-radar-chart");
