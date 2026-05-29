@@ -108,9 +108,6 @@ let records = {
 
 let ratings = {};
 
-let homeShaderFrame = null;
-let homeShaderRenderer = null;
-
 const formatDecimal = (value) => {
   if (Number.isInteger(value)) {
     return value.toString();
@@ -217,41 +214,6 @@ const renderHome = () => {
     );
   }
 
-  const heroRibbons = document.getElementById("home-hero-ribbons");
-  if (heroRibbons) {
-    const topRuns = [...players].sort((a, b) => b.runs - a.runs)[0];
-    const topWickets = [...players].sort((a, b) => b.wickets - a.wickets)[0];
-    const bestAvg = [...players].sort((a, b) => b.average - a.average)[0];
-    const bestStrike = [...players].sort((a, b) => b.strikeRate - a.strikeRate)[0];
-
-    const makeMiniCard = (label, value, accent = "#d81f26") => {
-      const card = document.createElement("div");
-      card.className = "hero-mini-card";
-      card.style.setProperty("--accent", accent);
-      card.innerHTML = `<span>${label}</span><span>${value}</span>`;
-      return card;
-    };
-
-    heroRibbons.innerHTML = "";
-    heroRibbons.append(
-      makeMiniCard("Top scorer", formatPlayerDisplayName(topRuns.name), "#f2b705"),
-      makeMiniCard("Top wicket taker", formatPlayerDisplayName(topWickets.name), "#d81f26"),
-      makeMiniCard("Best average", `${formatPlayerDisplayName(bestAvg.name)} · ${formatDecimal(bestAvg.average)}`, "#2f7d32"),
-      makeMiniCard("Best strike rate", `${formatPlayerDisplayName(bestStrike.name)} · ${formatDecimal(bestStrike.strikeRate)}`, "#3f6ab8")
-    );
-  }
-
-  const recordStrip = document.getElementById("home-record-strip");
-  if (recordStrip) {
-    recordStrip.innerHTML = "";
-    recordStrip.append(
-      stripItem("Highest total", records.highestTotal.value),
-      stripItem("Orange cap", formatPlayerDisplayName(records.orangeCap)),
-      stripItem("Purple cap", formatPlayerDisplayName(records.purpleCap)),
-      stripItem("Lowest total", records.lowestTotal.value)
-    );
-  }
-
   const leaders = document.getElementById("home-leaders");
   if (leaders) {
     leaders.innerHTML = "";
@@ -283,170 +245,6 @@ const renderHome = () => {
       )
     );
   }
-};
-
-const initHomeShaderHero = () => {
-  const canvas = document.getElementById("home-shader-canvas");
-  if (!canvas || typeof WebGL2RenderingContext === "undefined") {
-    return;
-  }
-
-  const gl = canvas.getContext("webgl2", { alpha: true, antialias: false });
-  if (!gl) {
-    return;
-  }
-
-  const vertexSource = `#version 300 es
-  precision highp float;
-  in vec2 position;
-  void main() {
-    gl_Position = vec4(position, 0.0, 1.0);
-  }`;
-
-  const fragmentSource = `#version 300 es
-  precision highp float;
-  out vec4 outColor;
-  uniform vec2 resolution;
-  uniform float time;
-  uniform vec2 pointer;
-
-  float hash(vec2 p) {
-    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-  }
-
-  float noise(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    vec2 u = f * f * (3.0 - 2.0 * f);
-    float a = hash(i);
-    float b = hash(i + vec2(1.0, 0.0));
-    float c = hash(i + vec2(0.0, 1.0));
-    float d = hash(i + vec2(1.0, 1.0));
-    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
-  }
-
-  float fbm(vec2 p) {
-    float value = 0.0;
-    float amplitude = 0.5;
-    mat2 m = mat2(1.6, 1.2, -1.2, 1.6);
-    for (int i = 0; i < 5; i++) {
-      value += amplitude * noise(p);
-      p = m * p;
-      amplitude *= 0.55;
-    }
-    return value;
-  }
-
-  void main() {
-    vec2 uv = (gl_FragCoord.xy - 0.5 * resolution.xy) / min(resolution.x, resolution.y);
-    vec2 p = pointer / max(resolution, vec2(1.0)) - 0.5;
-    float drift = time * 0.12;
-
-    float fieldA = fbm(uv * 1.8 + vec2(drift, -drift * 0.7));
-    float fieldB = fbm(uv * 3.5 - vec2(drift * 0.5, drift * 0.8));
-    float glow = exp(-2.7 * length(uv - vec2(-0.2, 0.15) - p * 0.12));
-    float glow2 = exp(-2.2 * length(uv - vec2(0.42, -0.28) + p * 0.08));
-    float seam = smoothstep(0.08, 0.0, abs(uv.y + 0.18 * sin(uv.x * 2.2 + time * 0.8)) - 0.18);
-    float pulse = 0.5 + 0.5 * sin(time * 1.2 + fieldA * 5.0);
-
-    vec3 base = mix(vec3(0.04, 0.04, 0.05), vec3(0.16, 0.03, 0.04), fieldA);
-    base = mix(base, vec3(0.49, 0.09, 0.1), glow * 0.8);
-    base += vec3(0.93, 0.69, 0.08) * glow2 * 0.45;
-    base += vec3(0.78, 0.11, 0.12) * seam * 0.45;
-    base += vec3(0.12, 0.12, 0.14) * fieldB * 0.45;
-    base += vec3(0.18, 0.08, 0.05) * pulse * 0.12;
-
-    float vignette = smoothstep(1.25, 0.1, length(uv));
-    base *= vignette;
-    outColor = vec4(base, 1.0);
-  }`;
-
-  const createShader = (type, source) => {
-    const shader = gl.createShader(type);
-    if (!shader) {
-      return null;
-    }
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-      console.error(gl.getShaderInfoLog(shader));
-      gl.deleteShader(shader);
-      return null;
-    }
-    return shader;
-  };
-
-  const vertexShader = createShader(gl.VERTEX_SHADER, vertexSource);
-  const fragmentShader = createShader(gl.FRAGMENT_SHADER, fragmentSource);
-  if (!vertexShader || !fragmentShader) {
-    return;
-  }
-
-  const program = gl.createProgram();
-  if (!program) {
-    return;
-  }
-
-  gl.attachShader(program, vertexShader);
-  gl.attachShader(program, fragmentShader);
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    console.error(gl.getProgramInfoLog(program));
-    return;
-  }
-
-  const buffer = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-  gl.bufferData(
-    gl.ARRAY_BUFFER,
-    new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
-    gl.STATIC_DRAW
-  );
-
-  const position = gl.getAttribLocation(program, "position");
-  const resolutionLocation = gl.getUniformLocation(program, "resolution");
-  const timeLocation = gl.getUniformLocation(program, "time");
-  const pointerLocation = gl.getUniformLocation(program, "pointer");
-
-  const state = {
-    pointer: [0.5, 0.5],
-    dpr: Math.max(1, Math.min(2, window.devicePixelRatio || 1)),
-  };
-
-  const resize = () => {
-    const width = canvas.clientWidth || canvas.parentElement?.clientWidth || window.innerWidth;
-    const height = canvas.clientHeight || canvas.parentElement?.clientHeight || Math.max(520, window.innerHeight * 0.9);
-    state.dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
-    canvas.width = Math.round(width * state.dpr);
-    canvas.height = Math.round(height * state.dpr);
-    gl.viewport(0, 0, canvas.width, canvas.height);
-  };
-
-  const updatePointer = (event) => {
-    const bounds = canvas.getBoundingClientRect();
-    const x = (event.clientX - bounds.left) / Math.max(1, bounds.width);
-    const y = 1 - (event.clientY - bounds.top) / Math.max(1, bounds.height);
-    state.pointer = [x, y];
-  };
-
-  canvas.addEventListener("pointermove", updatePointer);
-  window.addEventListener("resize", resize);
-
-  const render = (now) => {
-    gl.useProgram(program);
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.enableVertexAttribArray(position);
-    gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
-    gl.uniform2f(resolutionLocation, canvas.width, canvas.height);
-    gl.uniform1f(timeLocation, now * 0.001);
-    gl.uniform2f(pointerLocation, state.pointer[0], state.pointer[1]);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    homeShaderFrame = window.requestAnimationFrame(render);
-  };
-
-  resize();
-  homeShaderRenderer = { program, buffer };
-  homeShaderFrame = window.requestAnimationFrame(render);
 };
 
 const renderPlayers = () => {
@@ -1837,7 +1635,7 @@ const initAccessGate = () => {
   overlay.innerHTML = `
     <div class="access-card">
       <div class="access-brand">
-        <img class="brand-mark brand-logo" src="Gemini_Generated_Image_afp46safp46safp4.png" alt="TSPN Cricinfo logo" />
+        <span class="brand-mark">TSPN</span>
         <div>
           <div class="access-title">Cricinfo Access</div>
           <div class="access-subtitle">Community members only</div>
@@ -1944,9 +1742,6 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
     renderPage();
-    if (page === "home") {
-      initHomeShaderHero();
-    }
   };
 
   void init();
