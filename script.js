@@ -12,7 +12,6 @@ const RATINGS_STORAGE_KEY = "tspnRatings";
 const RATINGS_SIGNATURE_KEY = "tspnRatingsSignature";
 const OVERSEAS_PLAYER_NAME = "Kruthik";
 const OVERSEAS_PLAYER_ICON = "✈";
-const ACCESS_GATE_ENABLED = false;
 
 const formatPlayerDisplayName = (name) => {
   if (name === OVERSEAS_PLAYER_NAME) {
@@ -1826,10 +1825,6 @@ const renderGames = () => {
 };
 
 const initAccessGate = () => {
-  if (!ACCESS_GATE_ENABLED) {
-    return;
-  }
-
   const hasSessionAccess = sessionStorage.getItem(ACCESS_SESSION_KEY) === "true";
   if (hasSessionAccess) {
     return;
