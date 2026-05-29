@@ -10,12 +10,14 @@
       href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Sans:wght@300;400;600;700&display=swap"
       rel="stylesheet"
     />
+    <link rel="icon" type="image/png" href="Gemini_Generated_Image_afp46safp46safp4.png" />
+    <link rel="apple-touch-icon" href="Gemini_Generated_Image_afp46safp46safp4.png" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body data-page="home">
     <header class="site-header">
       <div class="brand">
-        <span class="brand-mark">TSPN</span>
+        <img class="brand-mark brand-logo" src="Gemini_Generated_Image_afp46safp46safp4.png" alt="TSPN Cricinfo logo" />
         <div class="brand-text">
           <span class="brand-title">Cricinfo</span>
           <span class="brand-tag">Community Cricket Hub</span>
@@ -33,26 +35,41 @@
     </header>
 
     <main>
-      <section class="hero">
-        <div class="hero-content">
-          <p class="eyebrow">TSPN Cricinfo</p>
-          <h1>All-time community stats, broadcast with swagger.</h1>
+      <section class="hero hero-shader">
+        <canvas id="home-shader-canvas" class="hero-shader-canvas" aria-hidden="true"></canvas>
+        <div class="hero-sheen hero-sheen-a" aria-hidden="true"></div>
+        <div class="hero-sheen hero-sheen-b" aria-hidden="true"></div>
+        <div class="hero-shader-grid" aria-hidden="true"></div>
+
+        <div class="hero-content hero-copy">
+          <div class="eyebrow-row">
+            <p class="eyebrow">TSPN Cricinfo</p>
+            <span class="hero-badge">Live sheet sync</span>
+          </div>
+          <h1>
+            <span class="hero-line hero-line-one">Community cricket</span>
+            <span class="hero-line hero-line-two">in a shader stage.</span>
+          </h1>
           <p class="hero-subtitle">
-            The complete TSPN Cricinfo scoreboard for the Ichijo Premier League. Every
-            run, wicket, and milestone from the latest PDF upload.
+            The full Ichijo Premier League archive, remixed into a cinematic opening page.
+            Every run, wicket, record, and rating is still here, just framed like a broadcast opening.
           </p>
           <div class="hero-actions">
             <a class="btn primary" href="players.html">Explore players</a>
             <a class="btn ghost" href="records.html">View records</a>
           </div>
+          <div class="hero-pulse" id="home-summary"></div>
         </div>
-        <div class="hero-panel">
+
+        <aside class="hero-panel hero-panel-glass">
           <div class="panel-header">
-            <span>Latest TSPN Tracker</span>
+            <span>Latest TSPN tracker</span>
             <span class="pill">All-time</span>
           </div>
           <div class="panel-body" id="home-highlights"></div>
-        </div>
+          <div class="hero-panel-divider"></div>
+          <div class="hero-mini-grid" id="home-hero-ribbons"></div>
+        </aside>
       </section>
 
       <section class="section">
@@ -65,13 +82,12 @@
 
       <section class="section band">
         <div class="section-header">
-          <h2>Powered by the TSPN community</h2>
+          <h2>Season records in focus</h2>
           <p>
-            Every update comes straight from your Google Sheets export. Drop in a new PDF
-            anytime and keep the coverage rolling.
+            The biggest totals and caps from the latest sync, displayed as a quick record pulse.
           </p>
         </div>
-        <div class="stat-strip" id="home-summary"></div>
+        <div class="stat-strip" id="home-record-strip"></div>
       </section>
     </main>
 

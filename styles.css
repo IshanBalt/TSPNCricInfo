@@ -3,11 +3,151 @@
   --tspn-red: #d81f26;
   --tspn-dark: #121212;
   --tspn-charcoal: #1f1f1f;
+  position: relative;
+  overflow: hidden;
+  min-height: calc(100vh - 7rem);
   --tspn-ink: #292929;
   --tspn-bone: #f8f5f1;
   --tspn-sand: #efe6dc;
   --tspn-gold: #f2b705;
-  --tspn-shadow: rgba(18, 18, 18, 0.12);
+  margin-bottom: 3rem;
+  padding: 2.2rem;
+  border-radius: 2rem;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.58), rgba(255, 248, 242, 0.72));
+  box-shadow: 0 24px 60px rgba(18, 18, 18, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.56);
+}
+
+.hero-shader {
+  align-items: center;
+}
+
+.hero-shader-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: #0b0b0b;
+}
+
+.hero-sheen {
+  position: absolute;
+  inset: auto;
+  pointer-events: none;
+  filter: blur(28px);
+  opacity: 0.65;
+  mix-blend-mode: screen;
+}
+
+.hero-sheen-a {
+  width: 34vw;
+  height: 34vw;
+  top: -8vw;
+  right: -10vw;
+  background: radial-gradient(circle, rgba(242, 183, 5, 0.62), rgba(242, 183, 5, 0));
+}
+
+.hero-sheen-b {
+  width: 40vw;
+  height: 40vw;
+  left: -12vw;
+  bottom: -16vw;
+  background: radial-gradient(circle, rgba(216, 31, 38, 0.38), rgba(216, 31, 38, 0));
+}
+
+.hero-shader-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 96px 96px;
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.85), transparent 90%);
+  pointer-events: none;
+}
+
+.hero-copy,
+.hero-panel-glass {
+  position: relative;
+  z-index: 1;
+}
+
+.hero-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  color: white;
+  padding: clamp(0.5rem, 2vw, 1.5rem) 0;
+}
+
+.eyebrow-row {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(10px);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.hero-line {
+  display: block;
+  line-height: 0.92;
+}
+
+.hero-line-one {
+  color: #fff6df;
+}
+
+.hero-line-two {
+  color: #ffb5b8;
+}
+
+.hero .eyebrow {
+  color: #ffd88b;
+  margin-bottom: 0;
+}
+
+.hero h1 {
+  font-size: clamp(3rem, 7vw, 6.2rem);
+  max-width: 11ch;
+  text-wrap: balance;
+  text-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+}
+
+.hero-subtitle {
+  max-width: 620px;
+  font-size: clamp(1rem, 1.5vw, 1.2rem);
+  color: rgba(255, 250, 245, 0.9);
+}
+
+.hero-pulse {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.8rem;
+  margin-top: 1.6rem;
+}
+
+.hero-pulse .strip-item {
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.hero-panel-glass {
   --tspn-border: rgba(18, 18, 18, 0.12);
 }
 
@@ -74,13 +214,20 @@ a {
 }
 
 .brand-mark {
-  background: var(--tspn-red);
-  color: white;
-  font-family: "Bebas Neue", sans-serif;
-  font-size: 1.7rem;
-  padding: 0.3rem 0.6rem;
-  border-radius: 0.6rem;
-  letter-spacing: 0.1em;
+  width: 3rem;
+  height: 3rem;
+  display: block;
+  object-fit: cover;
+  border-radius: 0.9rem;
+  box-shadow: 0 10px 24px rgba(18, 18, 18, 0.14);
+  background: white;
+  flex-shrink: 0;
+}
+
+.brand-logo {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .brand-text {
@@ -192,6 +339,46 @@ main {
   flex-direction: column;
   gap: 1rem;
   box-shadow: 0 20px 40px rgba(18, 18, 18, 0.25);
+}
+
+.hero-panel-glass {
+  background: rgba(18, 18, 18, 0.66);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.28);
+}
+
+.hero-panel-divider {
+  height: 1px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0));
+}
+
+.hero-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.hero-mini-card {
+  border-radius: 1rem;
+  padding: 0.9rem;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-left: 3px solid var(--accent, rgba(255, 255, 255, 0.35));
+  display: grid;
+  gap: 0.25rem;
+}
+
+.hero-mini-card span:first-child {
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  font-size: 0.62rem;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.hero-mini-card span:last-child {
+  font-size: 1rem;
+  font-weight: 700;
 }
 
 .panel-header {
@@ -802,6 +989,11 @@ body.access-locked footer {
   gap: 0.8rem;
 }
 
+.access-brand .brand-mark {
+  width: 3.25rem;
+  height: 3.25rem;
+}
+
 .access-title {
   font-family: "Bebas Neue", "Impact", sans-serif;
   font-size: 2rem;
@@ -861,6 +1053,19 @@ body.access-locked footer {
   .site-header {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .hero {
+    padding: 1.2rem;
+    min-height: auto;
+  }
+
+  .hero-mini-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-pulse {
+    grid-template-columns: 1fr;
   }
 
   .hero-panel {
