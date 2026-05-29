@@ -20,6 +20,7 @@
 
 .hero-shader {
   align-items: center;
+  isolation: isolate;
 }
 
 .hero-shader-canvas {
@@ -29,6 +30,8 @@
   height: 100%;
   display: block;
   background: #0b0b0b;
+  pointer-events: none;
+  z-index: 0;
 }
 
 .hero-sheen {
@@ -279,13 +282,23 @@ main {
   align-items: stretch;
   margin-bottom: 3rem;
 }
+body[data-page="home"] main {
+  padding-top: 0;
+}
 
 .hero-content h1 {
   font-size: clamp(2.5rem, 5vw, 4.2rem);
 }
 
 .hero-subtitle {
-  max-width: 520px;
+  min-height: calc(100svh - 5.5rem);
+  margin-bottom: 3rem;
+  padding: clamp(1.5rem, 2.5vw, 2.2rem);
+  border-radius: 2rem;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(18, 18, 18, 0.08);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.62), rgba(255, 248, 242, 0.72));
+  border: 1px solid rgba(255, 255, 255, 0.55);
 }
 
 .eyebrow {
@@ -321,6 +334,9 @@ main {
   box-shadow: 0 12px 30px rgba(216, 31, 38, 0.2);
 }
 
+.hero-copy {
+  justify-content: center;
+}
 .btn.ghost {
   color: var(--tspn-red);
   background: transparent;
