@@ -220,6 +220,11 @@ const getLoadedGames = () => {
   }));
 };
 
+const shouldIgnoreGameSheet = (sheetName) => {
+  const normalized = normalizeGameText(sheetName);
+  return normalized.includes("raw data") || normalized.includes("rawdata");
+};
+
 let players = [
   {
     name: "Ishan",
@@ -1707,7 +1712,9 @@ const loadGamesData = async () => {
   const workbook = await fetchGamesWorkbook();
   const parsedGames = [];
   const seasonCache = loadGameSeasonCache();
-  const gameSheetNames = [...workbook.SheetNames].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  const gameSheetNames = [...workbook.SheetNames]
+    .filter((sheetName) => !shouldIgnoreGameSheet(sheetName))
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 
   for (const sheetName of gameSheetNames) {
     const worksheet = workbook.Sheets[sheetName];
