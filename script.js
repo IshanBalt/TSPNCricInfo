@@ -93,6 +93,23 @@ const parseSeasonCandidate = (value) => {
     return null;
   }
 
+  const monthSlashYearMatch = text.match(/^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s/-]+(\d{4})$/i);
+  if (monthSlashYearMatch) {
+    const monthIndex = SEASON_MONTHS.findIndex((month) => month.toLowerCase().startsWith(monthSlashYearMatch[1].toLowerCase()));
+    if (monthIndex !== -1) {
+      return `${SEASON_MONTHS[monthIndex]} ${monthSlashYearMatch[2]}`;
+    }
+  }
+
+  const numericMonthYearMatch = text.match(/^(\d{1,2})[\s/-]+(\d{4})$/);
+  if (numericMonthYearMatch) {
+    const monthIndex = Number(numericMonthYearMatch[1]) - 1;
+    const year = numericMonthYearMatch[2];
+    if (monthIndex >= 0 && monthIndex < 12) {
+      return `${SEASON_MONTHS[monthIndex]} ${year}`;
+    }
+  }
+
   const monthYearMatch = text.match(/(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s/-]+(\d{4})/i);
   if (monthYearMatch) {
     const monthIndex = SEASON_MONTHS.findIndex((month) => month.toLowerCase().startsWith(monthYearMatch[1].toLowerCase()));
@@ -127,6 +144,11 @@ const normalizeGameRecord = (game) => {
 const extractGameSeason = (game) => {
   if (!game || typeof game !== "object") {
     return DEFAULT_SEASON_LABEL;
+  }
+
+  const sheetSeasonCell = parseSeasonCandidate(game.seasonCell);
+  if (sheetSeasonCell) {
+    return sheetSeasonCell;
   }
 
   const directSeason = parseSeasonCandidate(game.season);
@@ -1628,6 +1650,7 @@ const fetchGamesWorkbook = async () => {
 const parseGameSheet = (worksheet, sheetName) => {
   const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, raw: false, defval: "" });
   const header = rows && rows.length > 0 ? rows[0].map((cell) => String(cell || "").trim()) : [];
+  const seasonCell = worksheet?.M6?.v ?? worksheet?.M6?.w ?? "";
   const dataRows = rows
     .slice(1)
     .filter((row) => row.some((cell) => String(cell || "").trim() !== ""))
@@ -1657,7 +1680,7 @@ const parseGameSheet = (worksheet, sheetName) => {
 
   const winner = normalizedRows.find((row) => String(row.winner || "").trim());
   const players = normalizedRows.map((row) => row.player || row.player_ || row.name || "").filter(Boolean);
-  const season = extractGameSeason({ name: sheetName, header, rows: normalizedRows }) || getCurrentSeasonLabel();
+  const season = extractGameSeason({ name: sheetName, seasonCell, header, rows: normalizedRows }) || getCurrentSeasonLabel();
 
   return {
     name: sheetName,
