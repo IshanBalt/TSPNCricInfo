@@ -42,7 +42,7 @@ const formatSeasonLabelFromDate = (date) => {
   if (!(date instanceof Date) || Number.isNaN(date.getTime())) {
     return null;
   }
-  return `${SEASON_MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+  return `${SEASON_MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 };
 
 const normalizeSeasonYear = (yearText) => {
@@ -93,7 +93,7 @@ const parseSeasonCandidate = (value) => {
 
   if (typeof value === "number" && Number.isFinite(value)) {
     if (value > 25000 && value < 60000) {
-      const excelDate = new Date((value - 25569) * 86400 * 1000);
+      const excelDate = new Date(Date.UTC(1899, 11, 30) + (value * 86400 * 1000));
       return formatSeasonLabelFromDate(excelDate);
     }
     return null;
