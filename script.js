@@ -489,6 +489,61 @@ const computeBowlingRating = (player) => {
   return clampRating(wicketScore + economyScore + volumeScore);
 };
 
+// Skill-based rating: population-normalized z-scores with shrinkage (per-player innings)
+const computeSkillRatings = (playersList, { k = 10, scale = 1.6 } = {}) => {
+  const safe = (v) => (Number.isFinite(v) ? v : 0);
+  const nVal = (p) => Math.max(1, safe(p.innings));
+
+  const runsPI = playersList.map((p) => safe(p.runs) / nVal(p));
+  const srArr = playersList.map((p) => safe(p.strikeRate));
+  const wkPI = playersList.map((p) => safe(p.wickets) / nVal(p));
+  const econArr = playersList.map((p) => safe(p.economy));
+
+  const mean = (arr) => arr.reduce((s, v) => s + v, 0) / Math.max(1, arr.length);
+  const std = (arr, m = mean(arr)) => {
+    const v = arr.reduce((s, x) => s + (x - m) ** 2, 0) / Math.max(1, arr.length);
+    return Math.sqrt(v) || 0;
+  };
+
+  const pop = {
+    runsMean: mean(runsPI), runsStd: std(runsPI),
+    srMean: mean(srArr), srStd: std(srArr),
+    wkMean: mean(wkPI), wkStd: std(wkPI),
+    econMean: mean(econArr), econStd: std(econArr),
+  };
+
+  const zscore = (x, m, s) => (s === 0 ? 0 : (x - m) / s);
+  const results = {};
+
+  playersList.forEach((p) => {
+    const n = nVal(p);
+    const shrink = n / (n + k);
+    const rpi = safe(p.runs) / n;
+    const sr = safe(p.strikeRate);
+    const wpi = safe(p.wickets) / n;
+    const econ = safe(p.economy);
+
+    const zRuns = zscore(rpi, pop.runsMean, pop.runsStd) * shrink;
+    const zSr = zscore(sr, pop.srMean, pop.srStd) * shrink;
+    const zWk = zscore(wpi, pop.wkMean, pop.wkStd) * shrink;
+    const zEcon = zscore(pop.econMean - econ, 0, pop.econStd || 1) * shrink; // invert economy
+
+    const battingZ = 0.7 * zRuns + 0.3 * zSr;
+    const bowlingZ = 0.6 * zWk + 0.4 * zEcon;
+
+    const batting = clampRating(5 + scale * battingZ);
+    const bowling = clampRating(5 + scale * bowlingZ);
+
+    results[p.name] = {
+      batting: Number(batting.toFixed(1)),
+      bowling: Number(bowling.toFixed(1)),
+      overall: Number(((batting + bowling) / 2).toFixed(1)),
+    };
+  });
+
+  return results;
+};
+
 const renderRatings = () => {
   const grid = document.getElementById("ratings-grid");
   const status = document.getElementById("rating-status");
@@ -1269,10 +1324,12 @@ const initProfiles = () => {
 
 const generateRatings = async () => {
   ratings = {};
+  const skillResults = computeSkillRatings(players, { k: 10, scale: 1.6 });
   for (const player of players) {
+    const r = skillResults[player.name] || { batting: 0, bowling: 0 };
     ratings[player.name] = {
-      batting: Number(computeBattingRating(player).toFixed(1)),
-      bowling: Number(computeBowlingRating(player).toFixed(1)),
+      batting: r.batting,
+      bowling: r.bowling,
     };
   }
   storeData();
