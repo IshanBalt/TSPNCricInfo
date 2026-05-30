@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>TSPN Cricinfo | Seasons</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+</head>
+<body data-page="seasons">
+  <header class="site-header">
+    <div class="brand">
+      <span class="brand-mark">TSPN</span>
+      <div class="brand-text">
+        <div class="brand-title">CricInfo</div>
+        <div class="brand-tag">League stats</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <a class="nav-link" href="index.html">Home</a>
+      <a class="nav-link" href="players.html">Players</a>
+      <a class="nav-link" href="games.html">Games</a>
+      <a class="nav-link is-active" href="seasons.html">Seasons</a>
+      <a class="nav-link" href="ratings.html">Ratings</a>
+      <a class="nav-link" href="compare.html">Compare</a>
+      <a class="nav-link" href="simulation.html">Simulation</a>
+      <a class="nav-link" href="profiles.html">Profiles</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="section">
+      <div class="section-header">
+        <h1>Seasons</h1>
+        <p>Each month is treated as a season. Current games default to May 2026 until a game date is present.</p>
+      </div>
+      <div class="game-status" id="seasons-status"></div>
+      <div class="seasons-list" id="seasons-list"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Made for the TSPN community. Season data is grouped automatically from game sheets.</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

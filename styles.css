@@ -301,6 +301,51 @@ main {
   background: rgba(216, 31, 38, 0.04);
 }
 
+/* Seasons page */
+.season-card {
+  display: grid;
+  gap: 1rem;
+}
+
+.season-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.season-caps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.season-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.75rem;
+}
+
+.season-top {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.season-table-wrap {
+  max-width: none;
+}
+
+.season-table th,
+.season-table td {
+  white-space: nowrap;
+}
+
+.seasons-list {
+  display: grid;
+  gap: 1rem;
+}
+
 .card-header {
   display: flex;
   justify-content: space-between;

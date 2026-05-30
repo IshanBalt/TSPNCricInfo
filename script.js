@@ -12,12 +12,162 @@ const RATINGS_STORAGE_KEY = "tspnRatings";
 const RATINGS_SIGNATURE_KEY = "tspnRatingsSignature";
 const OVERSEAS_PLAYERS = ["Kruthik", "Thomas"];
 const OVERSEAS_PLAYER_ICON = "✈";
+const DEFAULT_SEASON_LABEL = "May 2026";
+const SEASON_MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
 
 const formatPlayerDisplayName = (name) => {
   if (OVERSEAS_PLAYERS.includes(name)) {
     return `${name} ${OVERSEAS_PLAYER_ICON}`;
   }
   return name;
+};
+
+const normalizeGameText = (value) => String(value ?? "").trim().toLowerCase();
+
+const formatSeasonLabelFromDate = (date) => {
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) {
+    return null;
+  }
+  return `${SEASON_MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+};
+
+const parseSeasonCandidate = (value) => {
+  if (value === null || value === undefined || value === "") {
+    return null;
+  }
+
+  if (value instanceof Date) {
+    return formatSeasonLabelFromDate(value);
+  }
+
+  if (typeof value === "number" && Number.isFinite(value)) {
+    if (value > 25000 && value < 60000) {
+      const excelDate = new Date((value - 25569) * 86400 * 1000);
+      return formatSeasonLabelFromDate(excelDate);
+    }
+    return null;
+  }
+
+  const text = String(value).trim();
+  if (!text) {
+    return null;
+  }
+
+  const monthYearMatch = text.match(/(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s/-]+(\d{4})/i);
+  if (monthYearMatch) {
+    const monthIndex = SEASON_MONTHS.findIndex((month) => month.toLowerCase().startsWith(monthYearMatch[1].toLowerCase()));
+    if (monthIndex !== -1) {
+      return `${SEASON_MONTHS[monthIndex]} ${monthYearMatch[2]}`;
+    }
+  }
+
+  const isoMatch = text.match(/^(\d{4})[-/](\d{1,2})(?:[-/]\d{1,2})?$/);
+  if (isoMatch) {
+    const year = Number(isoMatch[1]);
+    const monthIndex = Number(isoMatch[2]) - 1;
+    if (monthIndex >= 0 && monthIndex < 12) {
+      return `${SEASON_MONTHS[monthIndex]} ${year}`;
+    }
+  }
+
+  const parsed = new Date(text);
+  return Number.isNaN(parsed.getTime()) ? null : formatSeasonLabelFromDate(parsed);
+};
+
+const normalizeGameRecord = (game) => {
+  if (!game || typeof game !== "object") {
+    return null;
+  }
+  return {
+    ...game,
+    season: game.season || DEFAULT_SEASON_LABEL,
+  };
+};
+
+const extractGameSeason = (game) => {
+  if (!game || typeof game !== "object") {
+    return DEFAULT_SEASON_LABEL;
+  }
+
+  const directSeason = parseSeasonCandidate(game.season);
+  if (directSeason) {
+    return directSeason;
+  }
+
+  const seasonKeys = ["season", "month", "date", "game_date", "match_date", "played_on", "fixture_date"];
+  for (const row of game.rows || []) {
+    for (const [key, value] of Object.entries(row)) {
+      if (!seasonKeys.some((seasonKey) => key.includes(seasonKey))) {
+        continue;
+      }
+      const label = parseSeasonCandidate(value);
+      if (label) {
+        return label;
+      }
+    }
+  }
+
+  const sheetSeason = parseSeasonCandidate(game.name);
+  if (sheetSeason && !/^game\d+$/i.test(normalizeGameText(game.name))) {
+    return sheetSeason;
+  }
+
+  return DEFAULT_SEASON_LABEL;
+};
+
+const extractGamePlayerName = (row) => {
+  if (!row || typeof row !== "object") {
+    return "";
+  }
+  const preferredKeys = Object.keys(row).filter((key) => /player|name/i.test(key));
+  for (const key of preferredKeys) {
+    const value = String(row[key] ?? "").trim();
+    if (value) {
+      return value;
+    }
+  }
+  for (const key of ["player", "name", "player_name", "player_name_"]) {
+    const value = String(row[key] ?? "").trim();
+    if (value) {
+      return value;
+    }
+  }
+  return "";
+};
+
+const getLoadedGames = () => {
+  const sourceGames = Array.isArray(games) && games.length > 0 ? games : (() => {
+    if (typeof sessionStorage === "undefined") {
+      return [];
+    }
+    const stored = sessionStorage.getItem("tspnGames");
+    if (!stored) {
+      return [];
+    }
+    try {
+      return JSON.parse(stored);
+    } catch (error) {
+      return [];
+    }
+  })();
+
+  return sourceGames.map(normalizeGameRecord).filter(Boolean).map((game) => ({
+    ...game,
+    season: extractGameSeason(game),
+  }));
 };
 
 let players = [
@@ -1476,7 +1626,9 @@ const parseGameSheet = (worksheet, sheetName) => {
       const value = nextRow[key];
       const raw = String(value);
       const cleaned = raw.replace(/[^0-9.-]/g, "");
-      if (raw.trim() !== "" && cleaned !== "" && !Number.isNaN(Number(cleaned))) {
+      const looksLikeDate = /(\b\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4}\b|\b\d{4}[\/-]\d{1,2}[\/-]\d{1,2}\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{4}\b)/i.test(raw);
+      const keyLooksLikeDate = /date|season|month|played_on|match_date|game_date|fixture_date/i.test(key);
+      if (!keyLooksLikeDate && !looksLikeDate && raw.trim() !== "" && cleaned !== "" && !Number.isNaN(Number(cleaned))) {
         nextRow[key] = Number(cleaned);
       }
     }
@@ -1485,11 +1637,13 @@ const parseGameSheet = (worksheet, sheetName) => {
 
   const winner = normalizedRows.find((row) => String(row.winner || "").trim());
   const players = normalizedRows.map((row) => row.player || row.player_ || row.name || "").filter(Boolean);
+  const season = extractGameSeason({ name: sheetName, header, rows: normalizedRows });
 
   return {
     name: sheetName,
     header,
     rows: normalizedRows,
+    season,
     winner: winner?.winner ?? "",
     winnerScore: winner?.winner_score ?? "",
     winnerIndex: winner?.winner_index ?? "",
@@ -1498,12 +1652,12 @@ const parseGameSheet = (worksheet, sheetName) => {
 };
 
 const loadGamesData = async () => {
-  games = [];
   const status = document.getElementById("games-status");
   if (status) {
     status.textContent = "Loading published game sheets...";
   }
   const workbook = await fetchGamesWorkbook();
+  const parsedGames = [];
   const gameSheetNames = workbook.SheetNames.filter((sheetName) => /^Game\d+$/i.test(sheetName))
     .sort((a, b) => Number(a.replace(/\D+/g, "")) - Number(b.replace(/\D+/g, "")));
 
@@ -1511,9 +1665,10 @@ const loadGamesData = async () => {
     const worksheet = workbook.Sheets[sheetName];
     const parsed = parseGameSheet(worksheet, sheetName);
     if (parsed) {
-      games.push(parsed);
+      parsedGames.push(parsed);
     }
   }
+  games = parsedGames;
   // allow future dynamic growth — store in session for quick access
   sessionStorage.setItem("tspnGames", JSON.stringify(games));
   if (status) {
@@ -1529,23 +1684,13 @@ const renderGames = () => {
   if (!container) return;
   container.innerHTML = "";
 
-  if (!games || games.length === 0) {
-    const stored = sessionStorage.getItem("tspnGames");
-    if (stored) {
-      try {
-        games = JSON.parse(stored);
-      } catch (e) {
-        games = [];
-      }
-    }
-  }
-
-  if (!games || games.length === 0) {
+  const activeGames = getLoadedGames();
+  if (activeGames.length === 0) {
     container.innerHTML = "<p>No game scorecards found. Ensure the games sheet is published to web.</p>";
     return;
   }
 
-  games.forEach((g, idx) => {
+  activeGames.forEach((g, idx) => {
     const card = document.createElement("article");
     card.className = "card game-card";
     const title = g.name || `Game ${idx + 1}`;
@@ -1561,6 +1706,9 @@ const renderGames = () => {
           <h3 class="card-title" style="margin: 0;">${lead}</h3>
         </div>
       </div>
+      <div style="font-size: 0.8rem; color: #777; text-transform: uppercase; letter-spacing: 0.14em;">
+        Season ${g.season}
+      </div>
       <div style="font-size: 0.85rem; color: #666;">
         <strong>${g.playerCount}</strong> players
       </div>
@@ -1568,19 +1716,15 @@ const renderGames = () => {
     card.appendChild(infoSection);
 
     // Middle section: player list
-    const nameHeaderIndex = g.header.findIndex((h) => /player|name/i.test(h));
-    const nameKey = nameHeaderIndex !== -1 ? g.header[nameHeaderIndex].toLowerCase().replace(/\s+/g, "_") : null;
-    if (nameKey) {
+    const playerNames = g.rows.map((row) => extractGamePlayerName(row)).filter(Boolean);
+    if (playerNames.length > 0) {
       const playersList = document.createElement("ul");
       playersList.className = "game-players";
-      g.rows.forEach((row) => {
-        const nm = row[nameKey];
-        if (nm) {
-          const li = document.createElement("li");
-          li.className = "player-pill";
-          li.textContent = formatPlayerDisplayName(nm);
-          playersList.appendChild(li);
-        }
+      playerNames.forEach((nm) => {
+        const li = document.createElement("li");
+        li.className = "player-pill";
+        li.textContent = formatPlayerDisplayName(nm);
+        playersList.appendChild(li);
       });
       if (playersList.children.length > 0) {
         card.appendChild(playersList);
@@ -1618,6 +1762,195 @@ const renderGames = () => {
     table.appendChild(tbody);
     wrap.appendChild(table);
     card.appendChild(wrap);
+    container.appendChild(card);
+  });
+};
+
+const seasonLabelToSortValue = (label) => {
+  const text = String(label ?? "").trim();
+  const match = text.match(/^(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{4})$/i);
+  if (!match) {
+    return Number.MAX_SAFE_INTEGER;
+  }
+  const monthIndex = SEASON_MONTHS.findIndex((month) => month.toLowerCase() === match[1].toLowerCase());
+  if (monthIndex === -1) {
+    return Number.MAX_SAFE_INTEGER;
+  }
+  return new Date(Number(match[2]), monthIndex, 1).getTime();
+};
+
+const createSeasonBucket = (label) => ({
+  label,
+  games: [],
+  players: new Map(),
+});
+
+const accumulateSeasonPlayer = (bucket, gameName, row) => {
+  const playerName = extractGamePlayerName(row);
+  if (!playerName) {
+    return;
+  }
+
+  if (!bucket.players.has(playerName)) {
+    bucket.players.set(playerName, {
+      name: playerName,
+      games: new Set(),
+      runs: 0,
+      wickets: 0,
+      innings: 0,
+      ballsFaced: 0,
+      ballsBowled: 0,
+      runsGiven: 0,
+      halfCenturies: 0,
+      centuries: 0,
+    });
+  }
+
+  const player = bucket.players.get(playerName);
+  player.games.add(gameName);
+
+  const readNumber = (patterns) => {
+    const entry = Object.entries(row).find(([key]) => patterns.some((pattern) => pattern.test(key)));
+    if (!entry) {
+      return 0;
+    }
+    const value = Number(entry[1]);
+    return Number.isFinite(value) ? value : 0;
+  };
+
+  player.runs += readNumber([/^runs?$/, /runs?_scored/i, /batting.*runs/i]);
+  player.wickets += readNumber([/^wickets?$/, /^wkts?$/, /wickets?_taken/i]);
+  player.innings += readNumber([/^innings?$/i]);
+  player.ballsFaced += readNumber([/^balls?_?faced$/i, /batting.*balls/i]);
+  player.ballsBowled += readNumber([/^balls?_?bowled$/i, /bowled/i]);
+  player.runsGiven += readNumber([/^runs?_?given$/i, /runs?_conceded/i, /economy_runs/i]);
+  player.halfCenturies += readNumber([/^half.?centur/i]);
+  player.centuries += readNumber([/^centur/i]);
+};
+
+const buildSeasonSummaries = () => {
+  const seasonBuckets = new Map();
+  const activeGames = getLoadedGames();
+
+  activeGames.forEach((game) => {
+    const seasonLabel = game.season || DEFAULT_SEASON_LABEL;
+    if (!seasonBuckets.has(seasonLabel)) {
+      seasonBuckets.set(seasonLabel, createSeasonBucket(seasonLabel));
+    }
+    const bucket = seasonBuckets.get(seasonLabel);
+    bucket.games.push(game);
+    game.rows.forEach((row) => accumulateSeasonPlayer(bucket, game.name || seasonLabel, row));
+  });
+
+  return [...seasonBuckets.values()]
+    .sort((a, b) => seasonLabelToSortValue(a.label) - seasonLabelToSortValue(b.label))
+    .map((bucket) => {
+      const playersList = [...bucket.players.values()].map((player) => {
+        const innings = player.innings > 0 ? player.innings : player.games.size || 0;
+        const average = innings > 0 ? player.runs / innings : 0;
+        const strikeRate = player.ballsFaced > 0 ? (player.runs / player.ballsFaced) * 100 : 0;
+        const economy = player.ballsBowled > 0 ? (player.runsGiven / player.ballsBowled) * 6 : 0;
+        return {
+          ...player,
+          gamesPlayed: player.games.size,
+          innings,
+          average,
+          strikeRate,
+          economy,
+        };
+      }).sort((a, b) => b.runs - a.runs || b.wickets - a.wickets || a.name.localeCompare(b.name));
+
+      const orangeCap = playersList[0]?.name || "-";
+      const purpleCap = [...playersList].sort((a, b) => b.wickets - a.wickets || b.runs - a.runs || a.name.localeCompare(b.name))[0]?.name || "-";
+
+      return {
+        label: bucket.label,
+        games: bucket.games,
+        players: playersList,
+        orangeCap,
+        purpleCap,
+      };
+    });
+};
+
+const renderSeasons = () => {
+  const container = document.getElementById("seasons-list");
+  const status = document.getElementById("seasons-status");
+  if (!container) {
+    return;
+  }
+
+  const seasons = buildSeasonSummaries();
+  container.innerHTML = "";
+
+  if (status) {
+    status.textContent = seasons.length > 0
+      ? `Loaded ${seasons.length} season${seasons.length === 1 ? "" : "s"} from published games.`
+      : "No season data found yet.";
+  }
+
+  if (seasons.length === 0) {
+    container.innerHTML = "<p>No season data found. Publish at least one game sheet first.</p>";
+    return;
+  }
+
+  seasons.forEach((season, index) => {
+    const card = document.createElement("article");
+    card.className = "card season-card";
+    card.style.animationDelay = `${index * 0.05}s`;
+
+    const topPlayers = season.players.slice(0, 6).map((player) => `<li class="player-pill">${formatPlayerDisplayName(player.name)}</li>`).join("");
+    const rows = season.players.map((player) => `
+      <tr>
+        <td>${formatPlayerDisplayName(player.name)}</td>
+        <td>${player.gamesPlayed}</td>
+        <td>${player.runs}</td>
+        <td>${player.wickets}</td>
+        <td>${formatDecimal(player.average)}</td>
+        <td>${formatDecimal(player.strikeRate)}</td>
+        <td>${formatDecimal(player.economy)}</td>
+      </tr>
+    `).join("");
+
+    card.innerHTML = `
+      <div class="season-header">
+        <div>
+          <div class="card-kicker">Season</div>
+          <h3 class="card-title">${season.label}</h3>
+        </div>
+        <div class="season-caps">
+          <span class="pill">Orange cap: ${formatPlayerDisplayName(season.orangeCap)}</span>
+          <span class="pill">Purple cap: ${formatPlayerDisplayName(season.purpleCap)}</span>
+        </div>
+      </div>
+      <div class="season-meta">
+        <div class="strip-item"><span>Games</span><span>${season.games.length}</span></div>
+        <div class="strip-item"><span>Players</span><span>${season.players.length}</span></div>
+      </div>
+      <div class="season-top">
+        <div class="card-kicker">Top players</div>
+        <ul class="game-players">${topPlayers}</ul>
+      </div>
+      <div class="table-wrap season-table-wrap">
+        <table class="stats-table season-table">
+          <thead>
+            <tr>
+              <th>Player</th>
+              <th>Games</th>
+              <th>Runs</th>
+              <th>Wickets</th>
+              <th>Average</th>
+              <th>Strike rate</th>
+              <th>Economy</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows}
+          </tbody>
+        </table>
+      </div>
+    `;
+
     container.appendChild(card);
   });
 };
@@ -1709,6 +2042,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (page === "games") {
       renderGames();
     }
+    if (page === "seasons") {
+      renderSeasons();
+    }
     if (page === "profiles") {
       initProfiles();
     }
@@ -1735,6 +2071,13 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
     if (page === "games") {
+      try {
+        await loadGamesData();
+      } catch (error) {
+        console.error(error);
+      }
+    }
+    if (page === "seasons") {
       try {
         await loadGamesData();
       } catch (error) {
