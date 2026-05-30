@@ -45,6 +45,17 @@ const formatSeasonLabelFromDate = (date) => {
   return `${SEASON_MONTHS[date.getMonth()]} ${date.getFullYear()}`;
 };
 
+const normalizeSeasonYear = (yearText) => {
+  const year = Number(yearText);
+  if (!Number.isFinite(year)) {
+    return null;
+  }
+  if (yearText.length === 2) {
+    return 2000 + year;
+  }
+  return year;
+};
+
 const getCurrentSeasonLabel = () => formatSeasonLabelFromDate(new Date()) || DEFAULT_SEASON_LABEL;
 
 const loadGameSeasonCache = () => {
@@ -101,28 +112,29 @@ const parseSeasonCandidate = (value) => {
     }
   }
 
-  const numericMonthYearMatch = text.match(/^(\d{1,2})[\s/-]+(\d{4})$/);
+  const numericMonthYearMatch = text.match(/^(\d{1,2})[\s/-]+(\d{2,4})$/);
   if (numericMonthYearMatch) {
     const monthIndex = Number(numericMonthYearMatch[1]) - 1;
-    const year = numericMonthYearMatch[2];
+    const year = normalizeSeasonYear(numericMonthYearMatch[2]);
     if (monthIndex >= 0 && monthIndex < 12) {
       return `${SEASON_MONTHS[monthIndex]} ${year}`;
     }
   }
 
-  const monthYearMatch = text.match(/(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s/-]+(\d{4})/i);
+  const monthYearMatch = text.match(/(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\s/-]+(\d{2,4})/i);
   if (monthYearMatch) {
     const monthIndex = SEASON_MONTHS.findIndex((month) => month.toLowerCase().startsWith(monthYearMatch[1].toLowerCase()));
     if (monthIndex !== -1) {
-      return `${SEASON_MONTHS[monthIndex]} ${monthYearMatch[2]}`;
+      const year = normalizeSeasonYear(monthYearMatch[2]);
+      return year ? `${SEASON_MONTHS[monthIndex]} ${year}` : null;
     }
   }
 
-  const isoMatch = text.match(/^(\d{4})[-/](\d{1,2})(?:[-/]\d{1,2})?$/);
+  const isoMatch = text.match(/^(\d{2,4})[-/](\d{1,2})(?:[-/]\d{1,2})?$/);
   if (isoMatch) {
-    const year = Number(isoMatch[1]);
+    const year = normalizeSeasonYear(isoMatch[1]);
     const monthIndex = Number(isoMatch[2]) - 1;
-    if (monthIndex >= 0 && monthIndex < 12) {
+    if (year && monthIndex >= 0 && monthIndex < 12) {
       return `${SEASON_MONTHS[monthIndex]} ${year}`;
     }
   }
