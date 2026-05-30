@@ -1782,8 +1782,48 @@ const seasonLabelToSortValue = (label) => {
 const createSeasonBucket = (label) => ({
   label,
   games: [],
+  gameSummaries: [],
   players: new Map(),
 });
+
+const readSeasonNumber = (row, patterns) => {
+  const entry = Object.entries(row).find(([key]) => patterns.some((pattern) => pattern.test(key)));
+  if (!entry) {
+    return 0;
+  }
+  const value = Number(entry[1]);
+  return Number.isFinite(value) ? value : 0;
+};
+
+const summarizeSeasonGame = (game) => {
+  const rows = Array.isArray(game?.rows) ? game.rows : [];
+  const playerRows = rows.map((row) => {
+    const name = extractGamePlayerName(row);
+    if (!name) {
+      return null;
+    }
+    const runs = readSeasonNumber(row, [/^runs?$/, /runs?_scored/i, /batting.*runs/i]);
+    const wickets = readSeasonNumber(row, [/^wickets?$/, /^wkts?$/, /wickets?_taken/i]);
+    return { name, runs, wickets };
+  }).filter(Boolean);
+
+  const topRuns = [...playerRows].sort((a, b) => b.runs - a.runs || a.name.localeCompare(b.name))[0] || null;
+  const topWickets = [...playerRows].sort((a, b) => b.wickets - a.wickets || a.name.localeCompare(b.name))[0] || null;
+  const totalRuns = playerRows.reduce((sum, entry) => sum + entry.runs, 0);
+  const totalWickets = playerRows.reduce((sum, entry) => sum + entry.wickets, 0);
+
+  return {
+    name: game?.name || "Game",
+    season: game?.season || DEFAULT_SEASON_LABEL,
+    playerCount: game?.playerCount || playerRows.length,
+    winner: game?.winner || "",
+    winnerScore: game?.winnerScore || "",
+    totalRuns,
+    totalWickets,
+    topRuns,
+    topWickets,
+  };
+};
 
 const accumulateSeasonPlayer = (bucket, gameName, row) => {
   const playerName = extractGamePlayerName(row);
@@ -1809,23 +1849,14 @@ const accumulateSeasonPlayer = (bucket, gameName, row) => {
   const player = bucket.players.get(playerName);
   player.games.add(gameName);
 
-  const readNumber = (patterns) => {
-    const entry = Object.entries(row).find(([key]) => patterns.some((pattern) => pattern.test(key)));
-    if (!entry) {
-      return 0;
-    }
-    const value = Number(entry[1]);
-    return Number.isFinite(value) ? value : 0;
-  };
-
-  player.runs += readNumber([/^runs?$/, /runs?_scored/i, /batting.*runs/i]);
-  player.wickets += readNumber([/^wickets?$/, /^wkts?$/, /wickets?_taken/i]);
-  player.innings += readNumber([/^innings?$/i]);
-  player.ballsFaced += readNumber([/^balls?_?faced$/i, /batting.*balls/i]);
-  player.ballsBowled += readNumber([/^balls?_?bowled$/i, /bowled/i]);
-  player.runsGiven += readNumber([/^runs?_?given$/i, /runs?_conceded/i, /economy_runs/i]);
-  player.halfCenturies += readNumber([/^half.?centur/i]);
-  player.centuries += readNumber([/^centur/i]);
+  player.runs += readSeasonNumber(row, [/^runs?$/, /runs?_scored/i, /batting.*runs/i]);
+  player.wickets += readSeasonNumber(row, [/^wickets?$/, /^wkts?$/, /wickets?_taken/i]);
+  player.innings += readSeasonNumber(row, [/^innings?$/i]);
+  player.ballsFaced += readSeasonNumber(row, [/^balls?_?faced$/i, /batting.*balls/i]);
+  player.ballsBowled += readSeasonNumber(row, [/^balls?_?bowled$/i, /bowled/i]);
+  player.runsGiven += readSeasonNumber(row, [/^runs?_?given$/i, /runs?_conceded/i, /economy_runs/i]);
+  player.halfCenturies += readSeasonNumber(row, [/^half.?centur/i]);
+  player.centuries += readSeasonNumber(row, [/^centur/i]);
 };
 
 const buildSeasonSummaries = () => {
@@ -1839,6 +1870,7 @@ const buildSeasonSummaries = () => {
     }
     const bucket = seasonBuckets.get(seasonLabel);
     bucket.games.push(game);
+    bucket.gameSummaries.push(summarizeSeasonGame(game));
     game.rows.forEach((row) => accumulateSeasonPlayer(bucket, game.name || seasonLabel, row));
   });
 
@@ -1862,13 +1894,30 @@ const buildSeasonSummaries = () => {
 
       const orangeCap = playersList[0]?.name || "-";
       const purpleCap = [...playersList].sort((a, b) => b.wickets - a.wickets || b.runs - a.runs || a.name.localeCompare(b.name))[0]?.name || "-";
+      const topRunPlayer = playersList[0] || null;
+      const topWicketPlayer = [...playersList].sort((a, b) => b.wickets - a.wickets || b.runs - a.runs || a.name.localeCompare(b.name))[0] || null;
+      const mostActivePlayer = [...playersList].sort((a, b) => b.gamesPlayed - a.gamesPlayed || b.runs - a.runs || a.name.localeCompare(b.name))[0] || null;
+      const bestAveragePlayer = [...playersList].sort((a, b) => b.average - a.average || b.runs - a.runs || a.name.localeCompare(b.name))[0] || null;
+      const totalRuns = playersList.reduce((sum, player) => sum + player.runs, 0);
+      const totalWickets = playersList.reduce((sum, player) => sum + player.wickets, 0);
+      const averageRunsPerGame = bucket.games.length > 0 ? totalRuns / bucket.games.length : 0;
+      const highestScoringGame = [...bucket.gameSummaries].sort((a, b) => b.totalRuns - a.totalRuns || b.totalWickets - a.totalWickets)[0] || null;
 
       return {
         label: bucket.label,
         games: bucket.games,
+        gameSummaries: bucket.gameSummaries,
         players: playersList,
         orangeCap,
         purpleCap,
+        topRunPlayer,
+        topWicketPlayer,
+        mostActivePlayer,
+        bestAveragePlayer,
+        totalRuns,
+        totalWickets,
+        averageRunsPerGame,
+        highestScoringGame,
       };
     });
 };
@@ -1900,6 +1949,25 @@ const renderSeasons = () => {
     card.style.animationDelay = `${index * 0.05}s`;
 
     const topPlayers = season.players.slice(0, 6).map((player) => `<li class="player-pill">${formatPlayerDisplayName(player.name)}</li>`).join("");
+    const gameRows = season.gameSummaries.map((game) => `
+      <article class="season-game-item">
+        <div class="season-game-title-row">
+          <div>
+            <div class="card-kicker">${game.name}</div>
+            <h4 class="season-game-title">${game.winner ? `${game.winner}${game.winnerScore ? ` won by ${game.winnerScore}` : ""}` : "Game summary"}</h4>
+          </div>
+          <div class="season-game-badges">
+            <span class="pill">${game.playerCount} players</span>
+            <span class="pill">${game.totalRuns} runs</span>
+            <span class="pill">${game.totalWickets} wickets</span>
+          </div>
+        </div>
+        <div class="season-game-meta">
+          <span>${game.topRuns ? `Top scorer: ${formatPlayerDisplayName(game.topRuns.name)} (${game.topRuns.runs})` : "Top scorer: -"}</span>
+          <span>${game.topWickets ? `Top wicket taker: ${formatPlayerDisplayName(game.topWickets.name)} (${game.topWickets.wickets})` : "Top wicket taker: -"}</span>
+        </div>
+      </article>
+    `).join("");
     const rows = season.players.map((player) => `
       <tr>
         <td>${formatPlayerDisplayName(player.name)}</td>
@@ -1926,11 +1994,25 @@ const renderSeasons = () => {
       <div class="season-meta">
         <div class="strip-item"><span>Games</span><span>${season.games.length}</span></div>
         <div class="strip-item"><span>Players</span><span>${season.players.length}</span></div>
+        <div class="strip-item"><span>Total runs</span><span>${season.totalRuns}</span></div>
+        <div class="strip-item"><span>Total wickets</span><span>${season.totalWickets}</span></div>
+        <div class="strip-item"><span>Runs / game</span><span>${formatDecimal(season.averageRunsPerGame)}</span></div>
+      </div>
+      <div class="season-highlights">
+        <div class="season-highlight"><span>Top run scorer</span><strong>${season.topRunPlayer ? formatPlayerDisplayName(season.topRunPlayer.name) : "-"}</strong></div>
+        <div class="season-highlight"><span>Top wicket taker</span><strong>${season.topWicketPlayer ? formatPlayerDisplayName(season.topWicketPlayer.name) : "-"}</strong></div>
+        <div class="season-highlight"><span>Most active player</span><strong>${season.mostActivePlayer ? formatPlayerDisplayName(season.mostActivePlayer.name) : "-"}</strong></div>
+        <div class="season-highlight"><span>Best batting avg</span><strong>${season.bestAveragePlayer ? `${formatPlayerDisplayName(season.bestAveragePlayer.name)} (${formatDecimal(season.bestAveragePlayer.average)})` : "-"}</strong></div>
+        <div class="season-highlight"><span>Highest scoring game</span><strong>${season.highestScoringGame ? `${season.highestScoringGame.name} (${season.highestScoringGame.totalRuns} runs)` : "-"}</strong></div>
       </div>
       <div class="season-top">
         <div class="card-kicker">Top players</div>
         <ul class="game-players">${topPlayers}</ul>
       </div>
+      <details class="season-games" ${season.label === DEFAULT_SEASON_LABEL ? "open" : ""}>
+        <summary>Games in ${season.label} (${season.games.length})</summary>
+        <div class="season-games-list">${gameRows}</div>
+      </details>
       <div class="table-wrap season-table-wrap">
         <table class="stats-table season-table">
           <thead>

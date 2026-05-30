@@ -332,6 +332,98 @@ main {
   gap: 0.6rem;
 }
 
+.season-highlights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.75rem;
+}
+
+.season-highlight {
+  border: 1px solid rgba(18, 18, 18, 0.08);
+  border-radius: 1rem;
+  background: linear-gradient(180deg, rgba(216, 31, 38, 0.05), rgba(255, 255, 255, 0.92));
+  padding: 0.85rem 1rem;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.season-highlight span {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--tspn-red);
+}
+
+.season-highlight strong {
+  font-size: 0.98rem;
+  color: var(--tspn-dark);
+}
+
+.season-games {
+  border: 1px solid rgba(18, 18, 18, 0.08);
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.9);
+  overflow: hidden;
+}
+
+.season-games summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 0.95rem 1rem;
+  font-weight: 700;
+  color: var(--tspn-dark);
+  background: linear-gradient(90deg, rgba(216, 31, 38, 0.06), rgba(242, 183, 5, 0.05));
+}
+
+.season-games summary::-webkit-details-marker {
+  display: none;
+}
+
+.season-games[open] summary {
+  border-bottom: 1px solid rgba(18, 18, 18, 0.08);
+}
+
+.season-games-list {
+  padding: 0.9rem;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.season-game-item {
+  border: 1px solid rgba(18, 18, 18, 0.08);
+  border-radius: 0.9rem;
+  background: #fff;
+  padding: 0.9rem;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.season-game-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.8rem;
+  align-items: flex-start;
+}
+
+.season-game-title {
+  margin: 0.15rem 0 0;
+  font-size: 1.05rem;
+}
+
+.season-game-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.season-game-meta {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--tspn-muted);
+  font-size: 0.92rem;
+}
+
 .season-table-wrap {
   max-width: none;
 }
