@@ -1651,6 +1651,7 @@ const parseGameSheet = (worksheet, sheetName) => {
   const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, raw: false, defval: "" });
   const header = rows && rows.length > 0 ? rows[0].map((cell) => String(cell || "").trim()) : [];
   const seasonCell = worksheet?.M6?.v ?? worksheet?.M6?.w ?? "";
+  const hasSeasonCell = String(seasonCell || "").trim() !== "";
   const dataRows = rows
     .slice(1)
     .filter((row) => row.some((cell) => String(cell || "").trim() !== ""))
@@ -1678,6 +1679,10 @@ const parseGameSheet = (worksheet, sheetName) => {
     return nextRow;
   });
 
+  if (!hasSeasonCell && dataRows.length === 0) {
+    return null;
+  }
+
   const winner = normalizedRows.find((row) => String(row.winner || "").trim());
   const players = normalizedRows.map((row) => row.player || row.player_ || row.name || "").filter(Boolean);
   const season = extractGameSeason({ name: sheetName, seasonCell, header, rows: normalizedRows }) || getCurrentSeasonLabel();
@@ -1702,8 +1707,7 @@ const loadGamesData = async () => {
   const workbook = await fetchGamesWorkbook();
   const parsedGames = [];
   const seasonCache = loadGameSeasonCache();
-  const gameSheetNames = workbook.SheetNames.filter((sheetName) => /^Game\d+$/i.test(sheetName))
-    .sort((a, b) => Number(a.replace(/\D+/g, "")) - Number(b.replace(/\D+/g, "")));
+  const gameSheetNames = [...workbook.SheetNames].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 
   for (const sheetName of gameSheetNames) {
     const worksheet = workbook.Sheets[sheetName];
