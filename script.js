@@ -10,6 +10,7 @@ const PLAYERS_STORAGE_KEY = "tspnPlayers";
 const RECORDS_STORAGE_KEY = "tspnRecords";
 const RATINGS_STORAGE_KEY = "tspnRatings";
 const RATINGS_SIGNATURE_KEY = "tspnRatingsSignature";
+const GAMES_SEASON_CACHE_KEY = "tspnGameSeasons";
 const OVERSEAS_PLAYERS = ["Kruthik", "Thomas"];
 const OVERSEAS_PLAYER_ICON = "✈";
 const DEFAULT_SEASON_LABEL = "May 2026";
@@ -42,6 +43,32 @@ const formatSeasonLabelFromDate = (date) => {
     return null;
   }
   return `${SEASON_MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+};
+
+const getCurrentSeasonLabel = () => formatSeasonLabelFromDate(new Date()) || DEFAULT_SEASON_LABEL;
+
+const loadGameSeasonCache = () => {
+  if (typeof localStorage === "undefined") {
+    return {};
+  }
+  try {
+    const stored = localStorage.getItem(GAMES_SEASON_CACHE_KEY);
+    const parsed = stored ? JSON.parse(stored) : {};
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch (error) {
+    return {};
+  }
+};
+
+const saveGameSeasonCache = (cache) => {
+  if (typeof localStorage === "undefined") {
+    return;
+  }
+  try {
+    localStorage.setItem(GAMES_SEASON_CACHE_KEY, JSON.stringify(cache || {}));
+  } catch (error) {
+    // ignore storage errors
+  }
 };
 
 const parseSeasonCandidate = (value) => {
@@ -149,6 +176,7 @@ const extractGamePlayerName = (row) => {
 };
 
 const getLoadedGames = () => {
+  const seasonCache = loadGameSeasonCache();
   const sourceGames = Array.isArray(games) && games.length > 0 ? games : (() => {
     if (typeof sessionStorage === "undefined") {
       return [];
@@ -166,7 +194,7 @@ const getLoadedGames = () => {
 
   return sourceGames.map(normalizeGameRecord).filter(Boolean).map((game) => ({
     ...game,
-    season: extractGameSeason(game),
+    season: extractGameSeason(game) || seasonCache[game.name] || getCurrentSeasonLabel(),
   }));
 };
 
@@ -1599,11 +1627,7 @@ const fetchGamesWorkbook = async () => {
 
 const parseGameSheet = (worksheet, sheetName) => {
   const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, raw: false, defval: "" });
-  if (!rows || rows.length < 2) {
-    return null;
-  }
-
-  const header = rows[0].map((cell) => String(cell || "").trim());
+  const header = rows && rows.length > 0 ? rows[0].map((cell) => String(cell || "").trim()) : [];
   const dataRows = rows
     .slice(1)
     .filter((row) => row.some((cell) => String(cell || "").trim() !== ""))
@@ -1615,10 +1639,6 @@ const parseGameSheet = (worksheet, sheetName) => {
       });
       return entry;
     });
-
-  if (dataRows.length === 0) {
-    return null;
-  }
 
   const normalizedRows = dataRows.map((row) => {
     const nextRow = { ...row };
@@ -1637,7 +1657,7 @@ const parseGameSheet = (worksheet, sheetName) => {
 
   const winner = normalizedRows.find((row) => String(row.winner || "").trim());
   const players = normalizedRows.map((row) => row.player || row.player_ || row.name || "").filter(Boolean);
-  const season = extractGameSeason({ name: sheetName, header, rows: normalizedRows });
+  const season = extractGameSeason({ name: sheetName, header, rows: normalizedRows }) || getCurrentSeasonLabel();
 
   return {
     name: sheetName,
@@ -1658,6 +1678,7 @@ const loadGamesData = async () => {
   }
   const workbook = await fetchGamesWorkbook();
   const parsedGames = [];
+  const seasonCache = loadGameSeasonCache();
   const gameSheetNames = workbook.SheetNames.filter((sheetName) => /^Game\d+$/i.test(sheetName))
     .sort((a, b) => Number(a.replace(/\D+/g, "")) - Number(b.replace(/\D+/g, "")));
 
@@ -1665,10 +1686,17 @@ const loadGamesData = async () => {
     const worksheet = workbook.Sheets[sheetName];
     const parsed = parseGameSheet(worksheet, sheetName);
     if (parsed) {
+      if (!parsed.season) {
+        parsed.season = seasonCache[sheetName] || getCurrentSeasonLabel();
+      }
+      if (!seasonCache[sheetName] || seasonCache[sheetName] !== parsed.season) {
+        seasonCache[sheetName] = parsed.season;
+      }
       parsedGames.push(parsed);
     }
   }
   games = parsedGames;
+  saveGameSeasonCache(seasonCache);
   // allow future dynamic growth — store in session for quick access
   sessionStorage.setItem("tspnGames", JSON.stringify(games));
   if (status) {
