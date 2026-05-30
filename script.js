@@ -10,11 +10,11 @@ const PLAYERS_STORAGE_KEY = "tspnPlayers";
 const RECORDS_STORAGE_KEY = "tspnRecords";
 const RATINGS_STORAGE_KEY = "tspnRatings";
 const RATINGS_SIGNATURE_KEY = "tspnRatingsSignature";
-const OVERSEAS_PLAYER_NAME = "Kruthik";
+const OVERSEAS_PLAYERS = ["Kruthik", "Thomas"];
 const OVERSEAS_PLAYER_ICON = "✈";
 
 const formatPlayerDisplayName = (name) => {
-  if (name === OVERSEAS_PLAYER_NAME) {
+  if (OVERSEAS_PLAYERS.includes(name)) {
     return `${name} ${OVERSEAS_PLAYER_ICON}`;
   }
   return name;
