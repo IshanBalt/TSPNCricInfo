@@ -13,7 +13,7 @@ const RATINGS_SIGNATURE_KEY = "tspnRatingsSignature";
 const GAMES_SEASON_CACHE_KEY = "tspnGameSeasons";
 const OVERSEAS_PLAYERS = ["Kruthik", "Thomas"];
 const OVERSEAS_PLAYER_ICON = "✈";
-const DEFAULT_SEASON_LABEL = "May 2026";
+const DEFAULT_SEASON_LABEL = "June 2026";
 const SEASON_MONTHS = [
   "January",
   "February",
@@ -2040,6 +2040,36 @@ const buildSeasonSummaries = () => {
     });
 };
 
+const createEmptySeasonSummary = (label) => ({
+  label,
+  games: [],
+  gameSummaries: [],
+  players: [],
+  orangeCap: "-",
+  purpleCap: "-",
+  topRunPlayer: null,
+  topWicketPlayer: null,
+  mostActivePlayer: null,
+  bestAveragePlayer: null,
+  totalRuns: 0,
+  totalWickets: 0,
+  averageRunsPerGame: 0,
+  highestScoringGame: null,
+});
+
+const withHardcodedSeasons = (seasons) => {
+  const next = Array.isArray(seasons) ? [...seasons] : [];
+  const hardcodedLabels = ["June 2026"];
+
+  hardcodedLabels.forEach((label) => {
+    if (!next.some((season) => season.label === label)) {
+      next.push(createEmptySeasonSummary(label));
+    }
+  });
+
+  return next.sort((a, b) => seasonLabelToSortValue(a.label) - seasonLabelToSortValue(b.label));
+};
+
 const renderSeasons = () => {
   const container = document.getElementById("seasons-list");
   const status = document.getElementById("seasons-status");
@@ -2047,13 +2077,11 @@ const renderSeasons = () => {
     return;
   }
 
-  const seasons = buildSeasonSummaries();
+  const seasons = withHardcodedSeasons(buildSeasonSummaries());
   container.innerHTML = "";
 
   if (status) {
-    status.textContent = seasons.length > 0
-      ? `Loaded ${seasons.length} season${seasons.length === 1 ? "" : "s"} from published games.`
-      : "No season data found yet.";
+    status.textContent = `Loaded ${seasons.length} season${seasons.length === 1 ? "" : "s"}.`;
   }
 
   if (seasons.length === 0) {
