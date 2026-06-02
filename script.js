@@ -56,6 +56,33 @@ const normalizeSeasonYear = (yearText) => {
   return year;
 };
 
+const parseStrictMonthYear = (value) => {
+  const text = String(value ?? "").trim();
+  if (!text) {
+    return null;
+  }
+
+  const numeric = text.match(/(\d{1,2})\s*\/\s*(\d{2,4})/);
+  if (numeric) {
+    const monthIndex = Number(numeric[1]) - 1;
+    const year = normalizeSeasonYear(numeric[2]);
+    if (year && monthIndex >= 0 && monthIndex < 12) {
+      return `${SEASON_MONTHS[monthIndex]} ${year}`;
+    }
+  }
+
+  const named = text.match(/(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s*\/\s*(\d{2,4})/i);
+  if (named) {
+    const monthIndex = SEASON_MONTHS.findIndex((month) => month.toLowerCase().startsWith(named[1].toLowerCase()));
+    const year = normalizeSeasonYear(named[2]);
+    if (year && monthIndex !== -1) {
+      return `${SEASON_MONTHS[monthIndex]} ${year}`;
+    }
+  }
+
+  return null;
+};
+
 const getCurrentSeasonLabel = () => formatSeasonLabelFromDate(new Date()) || DEFAULT_SEASON_LABEL;
 
 const loadGameSeasonCache = () => {
@@ -1684,6 +1711,7 @@ const parseGameSheet = (worksheet, sheetName) => {
     }
   }
   const hasSeasonCell = String(seasonCell || "").trim() !== "";
+  const strictSeason = parseStrictMonthYear(seasonCell);
   const dataRows = rows
     .slice(1)
     .filter((row) => row.some((cell) => String(cell || "").trim() !== ""))
@@ -1717,7 +1745,7 @@ const parseGameSheet = (worksheet, sheetName) => {
 
   const winner = normalizedRows.find((row) => String(row.winner || "").trim());
   const players = normalizedRows.map((row) => row.player || row.player_ || row.name || "").filter(Boolean);
-  const season = extractGameSeason({ name: sheetName, seasonCell, header, rows: normalizedRows }) || getCurrentSeasonLabel();
+  const season = strictSeason || extractGameSeason({ name: sheetName, seasonCell, header, rows: normalizedRows }) || getCurrentSeasonLabel();
 
   return {
     name: sheetName,
