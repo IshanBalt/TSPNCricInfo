@@ -1652,7 +1652,7 @@ const loadSheetData = async () => {
 let games = [];
 
 const fetchGamesWorkbook = async () => {
-  const url = `https://docs.google.com/spreadsheets/d/${GAMES_SHEET_ID}/export?format=xlsx`;
+  const url = `https://docs.google.com/spreadsheets/d/${GAMES_SHEET_ID}/export?format=xlsx&cacheBust=${Date.now()}`;
   const response = await fetch(url, { cache: "no-store" });
   if (!response.ok) {
     throw new Error(`Games workbook fetch failed (${response.status}).`);
@@ -1665,9 +1665,10 @@ const fetchGamesWorkbook = async () => {
 };
 
 const parseGameSheet = (worksheet, sheetName) => {
+  const seasonCellRef = worksheet?.["M6"];
   const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, raw: false, defval: "" });
   const header = rows && rows.length > 0 ? rows[0].map((cell) => String(cell || "").trim()) : [];
-  const seasonCell = worksheet?.M6?.v ?? worksheet?.M6?.w ?? "";
+  const seasonCell = seasonCellRef?.w ?? seasonCellRef?.v ?? seasonCellRef?.h ?? "";
   const hasSeasonCell = String(seasonCell || "").trim() !== "";
   const dataRows = rows
     .slice(1)
