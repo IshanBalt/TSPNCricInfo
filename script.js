@@ -659,6 +659,7 @@ let wicketsChart = null;
 let profileRunsChart = null;
 let profileWicketsChart = null;
 let profileRadarChart = null;
+let nrrAutoRefreshHandle = null;
 
 const getChartColors = (count) => {
   const palette = [
@@ -2043,6 +2044,8 @@ const renderNrr = () => {
     return;
   }
 
+  status.textContent = "Live NRR from the latest synced game sheets.";
+
   rows.forEach((row) => {
     const tr = document.createElement("tr");
     tr.innerHTML = `
@@ -2061,9 +2064,6 @@ const renderNrr = () => {
 
   const leader = rows[0];
   const lowest = rows[rows.length - 1];
-  const totalGames = rows.reduce((sum, row) => sum + row.games, 0);
-  status.textContent = `Calculated career NRR for ${rows.length} players across ${totalGames} player-game entries.`;
-
   const summaryCards = [
     {
       title: "Top Career NRR",
@@ -2092,6 +2092,20 @@ const renderNrr = () => {
     `;
     cards.appendChild(card);
   });
+};
+
+const startNrrAutoRefresh = () => {
+  if (nrrAutoRefreshHandle) {
+    return;
+  }
+  nrrAutoRefreshHandle = setInterval(async () => {
+    try {
+      await loadGamesData();
+      renderNrr();
+    } catch (error) {
+      console.error(error);
+    }
+  }, 30000);
 };
 
 const summarizeSeasonGame = (game) => {
@@ -2460,6 +2474,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     if (page === "nrr") {
       renderNrr();
+      startNrrAutoRefresh();
     }
   };
 
