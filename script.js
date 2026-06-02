@@ -14,6 +14,8 @@ const GAMES_SEASON_CACHE_KEY = "tspnGameSeasons";
 const OVERSEAS_PLAYERS = ["Kruthik", "Thomas"];
 const OVERSEAS_PLAYER_ICON = "✈";
 const DEFAULT_SEASON_LABEL = "June 2026";
+const LEGACY_SEASON_LABEL = "May 2026";
+const LEGACY_GAME_LOCK_MAX = 15;
 const SEASON_MONTHS = [
   "January",
   "February",
@@ -37,6 +39,16 @@ const formatPlayerDisplayName = (name) => {
 };
 
 const normalizeGameText = (value) => String(value ?? "").trim().toLowerCase();
+
+const parseGameNumber = (name) => {
+  const text = String(name ?? "").trim();
+  const match = text.match(/^game\s*(\d+)$/i);
+  if (!match) {
+    return null;
+  }
+  const number = Number(match[1]);
+  return Number.isFinite(number) ? number : null;
+};
 
 const formatSeasonLabelFromDate = (date) => {
   if (!(date instanceof Date) || Number.isNaN(date.getTime())) {
@@ -183,6 +195,11 @@ const normalizeGameRecord = (game) => {
 const extractGameSeason = (game) => {
   if (!game || typeof game !== "object") {
     return DEFAULT_SEASON_LABEL;
+  }
+
+  const gameNumber = parseGameNumber(game.name);
+  if (gameNumber !== null && gameNumber <= LEGACY_GAME_LOCK_MAX) {
+    return LEGACY_SEASON_LABEL;
   }
 
   const sheetSeasonCell = parseSeasonCandidate(game.seasonCell);
