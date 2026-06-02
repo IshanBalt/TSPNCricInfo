@@ -1665,10 +1665,24 @@ const fetchGamesWorkbook = async () => {
 };
 
 const parseGameSheet = (worksheet, sheetName) => {
-  const seasonCellRef = worksheet?.["M6"];
   const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, raw: false, defval: "" });
   const header = rows && rows.length > 0 ? rows[0].map((cell) => String(cell || "").trim()) : [];
-  const seasonCell = seasonCellRef?.w ?? seasonCellRef?.v ?? seasonCellRef?.h ?? "";
+  const cellCandidates = ["M6", "L6", "N6", "M5", "M7"];
+  let seasonCell = "";
+  for (const cellRef of cellCandidates) {
+    const ref = worksheet?.[cellRef];
+    const value = ref?.w ?? ref?.v ?? ref?.h ?? "";
+    if (String(value ?? "").trim() !== "") {
+      seasonCell = value;
+      break;
+    }
+  }
+  if (String(seasonCell ?? "").trim() === "") {
+    const rowValue = rows?.[5]?.[12] ?? rows?.[5]?.[11] ?? rows?.[4]?.[12] ?? rows?.[6]?.[12] ?? "";
+    if (String(rowValue ?? "").trim() !== "") {
+      seasonCell = rowValue;
+    }
+  }
   const hasSeasonCell = String(seasonCell || "").trim() !== "";
   const dataRows = rows
     .slice(1)
@@ -1709,6 +1723,7 @@ const parseGameSheet = (worksheet, sheetName) => {
     name: sheetName,
     header,
     rows: normalizedRows,
+    seasonCell,
     season,
     winner: winner?.winner ?? "",
     winnerScore: winner?.winner_score ?? "",
