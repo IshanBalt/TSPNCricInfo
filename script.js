@@ -1243,6 +1243,23 @@ const ensureProfilesNav = () => {
   nav.appendChild(a);
 };
 
+const ensureNrrNav = () => {
+  const nav = document.querySelector(".nav");
+  if (!nav) return;
+  const links = Array.from(nav.querySelectorAll("a"));
+  const exists = links.some((a) => {
+    const href = a.getAttribute("href") || "";
+    const txt = (a.textContent || "").trim().toLowerCase();
+    return href.endsWith("nrr.html") || txt === "nrr";
+  });
+  if (exists) return;
+  const a = document.createElement("a");
+  a.className = "nav-link";
+  a.href = "nrr.html";
+  a.textContent = "NRR";
+  nav.appendChild(a);
+};
+
 const findHeaderKey = (hdr, regex) => {
   const idx = hdr.findIndex((h) => regex.test(h));
   return idx === -1 ? null : hdr[idx].toLowerCase().replace(/\s+/g, "_");
@@ -1930,6 +1947,153 @@ const readSeasonNumber = (row, patterns) => {
   return Number.isFinite(value) ? value : 0;
 };
 
+const extractNrrBattingStats = (row) => ({
+  runs: readSeasonNumber(row, [/^runs?$/, /runs?_scored/i, /batting.*runs/i]),
+  ballsFaced: readSeasonNumber(row, [/^balls?_?faced$/i, /batting.*balls/i]),
+});
+
+const calculateRunRate = (runs, balls) => {
+  if (!Number.isFinite(runs) || !Number.isFinite(balls) || balls <= 0) {
+    return 0;
+  }
+  return (runs * 6) / balls;
+};
+
+const buildCareerNrrRows = () => {
+  const activeGames = getLoadedGames();
+  const bucket = new Map();
+
+  players.forEach((player) => {
+    bucket.set(player.name, {
+      name: player.name,
+      games: new Set(),
+      runsFor: 0,
+      ballsFor: 0,
+      runsAgainst: 0,
+      ballsAgainst: 0,
+    });
+  });
+
+  activeGames.forEach((game) => {
+    const rows = Array.isArray(game?.rows) ? game.rows : [];
+    const playerRows = rows.map((row) => {
+      const name = extractGamePlayerName(row);
+      const batting = extractNrrBattingStats(row);
+      return { name, ...batting };
+    }).filter((row) => row.name);
+
+    playerRows.forEach((playerRow, index) => {
+      if (!bucket.has(playerRow.name)) {
+        bucket.set(playerRow.name, {
+          name: playerRow.name,
+          games: new Set(),
+          runsFor: 0,
+          ballsFor: 0,
+          runsAgainst: 0,
+          ballsAgainst: 0,
+        });
+      }
+
+      const totals = bucket.get(playerRow.name);
+      totals.games.add(game.name || `Game ${index + 1}`);
+      totals.runsFor += playerRow.runs;
+      totals.ballsFor += playerRow.ballsFaced;
+
+      const opponents = playerRows.filter((_, opponentIndex) => opponentIndex !== index);
+      const opponentRuns = opponents.reduce((sum, opponent) => sum + opponent.runs, 0);
+      const opponentBalls = opponents.reduce((sum, opponent) => sum + opponent.ballsFaced, 0);
+      totals.runsAgainst += opponentRuns;
+      totals.ballsAgainst += opponentBalls;
+    });
+  });
+
+  return [...bucket.values()]
+    .map((entry) => {
+      const runRateFor = calculateRunRate(entry.runsFor, entry.ballsFor);
+      const runRateAgainst = calculateRunRate(entry.runsAgainst, entry.ballsAgainst);
+      return {
+        name: entry.name,
+        games: entry.games.size,
+        runsFor: entry.runsFor,
+        ballsFor: entry.ballsFor,
+        runRateFor,
+        runsAgainst: entry.runsAgainst,
+        ballsAgainst: entry.ballsAgainst,
+        runRateAgainst,
+        nrr: runRateFor - runRateAgainst,
+      };
+    })
+    .sort((a, b) => b.nrr - a.nrr || b.runRateFor - a.runRateFor || a.name.localeCompare(b.name));
+};
+
+const renderNrr = () => {
+  const tableBody = document.querySelector("#nrr-table tbody");
+  const status = document.getElementById("nrr-status");
+  const cards = document.getElementById("nrr-cards");
+  if (!tableBody || !status || !cards) {
+    return;
+  }
+
+  const rows = buildCareerNrrRows();
+  tableBody.innerHTML = "";
+  cards.innerHTML = "";
+
+  if (rows.length === 0) {
+    status.textContent = "No game data available for NRR yet.";
+    return;
+  }
+
+  rows.forEach((row) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${formatPlayerDisplayName(row.name)}</td>
+      <td>${row.games}</td>
+      <td>${row.runsFor}</td>
+      <td>${row.ballsFor}</td>
+      <td>${formatDecimal(row.runRateFor)}</td>
+      <td>${row.runsAgainst}</td>
+      <td>${row.ballsAgainst}</td>
+      <td>${formatDecimal(row.runRateAgainst)}</td>
+      <td>${row.nrr >= 0 ? "+" : ""}${formatDecimal(row.nrr)}</td>
+    `;
+    tableBody.appendChild(tr);
+  });
+
+  const leader = rows[0];
+  const lowest = rows[rows.length - 1];
+  const totalGames = rows.reduce((sum, row) => sum + row.games, 0);
+  status.textContent = `Calculated career NRR for ${rows.length} players across ${totalGames} player-game entries.`;
+
+  const summaryCards = [
+    {
+      title: "Top Career NRR",
+      name: formatPlayerDisplayName(leader.name),
+      value: `${leader.nrr >= 0 ? "+" : ""}${formatDecimal(leader.nrr)}`,
+    },
+    {
+      title: "Highest Run Rate",
+      name: formatPlayerDisplayName([...rows].sort((a, b) => b.runRateFor - a.runRateFor)[0].name),
+      value: formatDecimal([...rows].sort((a, b) => b.runRateFor - a.runRateFor)[0].runRateFor),
+    },
+    {
+      title: "Lowest Career NRR",
+      name: formatPlayerDisplayName(lowest.name),
+      value: `${lowest.nrr >= 0 ? "+" : ""}${formatDecimal(lowest.nrr)}`,
+    },
+  ];
+
+  summaryCards.forEach((item) => {
+    const card = document.createElement("article");
+    card.className = "card";
+    card.innerHTML = `
+      <div class="card-kicker">${item.title}</div>
+      <h3 class="card-title">${item.name}</h3>
+      <div class="record-value">${item.value}</div>
+    `;
+    cards.appendChild(card);
+  });
+};
+
 const summarizeSeasonGame = (game) => {
   const rows = Array.isArray(game?.rows) ? game.rows : [];
   const playerRows = rows.map((row) => {
@@ -2262,6 +2426,7 @@ document.addEventListener("DOMContentLoaded", () => {
   loadStoredData();
   initAccessGate();
   ensureProfilesNav();
+  ensureNrrNav();
   const page = document.body.dataset.page;
 
   const renderPage = () => {
@@ -2293,6 +2458,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (page === "profiles") {
       initProfiles();
     }
+    if (page === "nrr") {
+      renderNrr();
+    }
   };
 
   const init = async () => {
@@ -2323,6 +2491,13 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
     if (page === "seasons") {
+      try {
+        await loadGamesData();
+      } catch (error) {
+        console.error(error);
+      }
+    }
+    if (page === "nrr") {
       try {
         await loadGamesData();
       } catch (error) {

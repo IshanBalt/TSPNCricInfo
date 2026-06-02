@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TSPN Cricinfo | NRR</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Sans:wght@300;400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  </head>
+  <body data-page="nrr">
+    <header class="site-header">
+      <div class="brand">
+        <span class="brand-mark">TSPN</span>
+        <div class="brand-text">
+          <span class="brand-title">Cricinfo</span>
+          <span class="brand-tag">Community Cricket Hub</span>
+        </div>
+      </div>
+      <nav class="nav">
+        <a class="nav-link" href="index.html">Home</a>
+        <a class="nav-link" href="players.html">Players</a>
+        <a class="nav-link" href="records.html">Records</a>
+        <a class="nav-link" href="ratings.html">Ratings</a>
+        <a class="nav-link" href="compare.html">Compare</a>
+        <a class="nav-link" href="seasons.html">Seasons</a>
+        <a class="nav-link" href="simulation.html">Simulation</a>
+        <a class="nav-link" href="games.html">Games</a>
+        <a class="nav-link is-active" href="nrr.html">NRR</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="section">
+        <div class="section-header">
+          <h1>Career Net Run Rate</h1>
+          <p>
+            NRR is calculated as each player's career run rate minus opponents' run rate from the
+            same matches.
+          </p>
+        </div>
+        <div class="game-status" id="nrr-status">Loading NRR...</div>
+        <div class="table-wrap">
+          <table class="stats-table" id="nrr-table">
+            <thead>
+              <tr>
+                <th>Player</th>
+                <th>Games</th>
+                <th>Runs For</th>
+                <th>Balls For</th>
+                <th>Run Rate For</th>
+                <th>Runs Against</th>
+                <th>Balls Against</th>
+                <th>Run Rate Against</th>
+                <th>NRR</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section band">
+        <div class="section-header">
+          <h2>NRR Highlights</h2>
+          <p>Quick leaderboard based on current synced game sheets.</p>
+        </div>
+        <div class="card-grid" id="nrr-cards"></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>Made for the TSPN community. NRR updates from the latest game sheets.</p>
+    </footer>
+
+    <script src="script.js"></script>
+  </body>
+</html>
