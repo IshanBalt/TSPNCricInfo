@@ -742,7 +742,6 @@ const computeBattingRating = (player) => {
   const milestoneScore = Math.min(player.halfCenturies * 0.4 + player.centuries * 0.8, 1) * 1;
   return clampRating(runsScore + avgScore + srScore + milestoneScore);
 };
-
 const computeBowlingRating = (player) => {
   const wicketScore = Math.min(player.wickets / 15, 1) * 5;
   const economyBase = player.economy > 0 ? Math.min(10 / player.economy, 1) : 0;
