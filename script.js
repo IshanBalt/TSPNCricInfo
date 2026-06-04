@@ -745,7 +745,8 @@ const renderRatingsCharts = () => {
 const computeBattingRating = (player) => {
   const avgScore = Math.min(player.average / 35, 1) * 5;
   const srScore = Math.min(player.strikeRate / 180, 1) * 4;
-  const boundaryRate = player.runs > 0 ? (player.fours * 4 + player.sixes * 6) / player.runs : 0;
+  const boundaryRuns = (Number(player.fours) || 0) * 4 + (Number(player.sixes) || 0) * 6;
+  const boundaryRate = player.runs > 0 ? boundaryRuns / player.runs : 0;
   const boundaryScore = Math.min(boundaryRate / 0.6, 1) * 1;
 
   return clampRating(avgScore + srScore + boundaryScore);
