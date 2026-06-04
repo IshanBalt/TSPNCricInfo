@@ -616,12 +616,25 @@ main {
   gap: 0.35rem;
 }
 
+.rating-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
 .rating-label {
   text-transform: uppercase;
   letter-spacing: 0.2em;
   font-size: 0.65rem;
   color: rgba(18, 18, 18, 0.6);
   font-weight: 600;
+}
+
+.rating-value {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--tspn-dark);
 }
 
 .rating-bar {

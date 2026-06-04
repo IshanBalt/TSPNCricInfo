@@ -646,7 +646,7 @@ const stripItem = (label, value) => {
 };
 
 const clampRating = (value) => {
-  if (Number.isNaN(value)) {
+  if (!Number.isFinite(value)) {
     return 0;
   }
   return Math.min(10, Math.max(0, value));
@@ -745,7 +745,7 @@ const renderRatingsCharts = () => {
 const computeBattingRating = (player) => {
   const avgScore = Math.min(player.average / 35, 1) * 5;
   const srScore = Math.min(player.strikeRate / 180, 1) * 4;
-  const boundaryRate = (player.fours * 4 + player.sixes * 6) / player.runs;
+  const boundaryRate = player.runs > 0 ? (player.fours * 4 + player.sixes * 6) / player.runs : 0;
   const boundaryScore = Math.min(boundaryRate / 0.6, 1) * 1;
 
   return clampRating(avgScore + srScore + boundaryScore);
@@ -799,13 +799,19 @@ const renderRatings = () => {
         <div class="rating-number">${overallValue}</div>
       </div>
       <div class="rating-row">
-        <span class="rating-label">Batting rating</span>
+        <div class="rating-meta">
+          <span class="rating-label">Batting rating</span>
+          <span class="rating-value">${battingValue}</span>
+        </div>
         <div class="rating-bar">
           <div class="rating-fill" style="width: ${Number(battingValue) * 10}%"></div>
         </div>
       </div>
       <div class="rating-row">
-        <span class="rating-label">Bowling rating</span>
+        <div class="rating-meta">
+          <span class="rating-label">Bowling rating</span>
+          <span class="rating-value">${bowlingValue}</span>
+        </div>
         <div class="rating-bar">
           <div class="rating-fill" style="width: ${Number(bowlingValue) * 10}%"></div>
         </div>
