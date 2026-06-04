@@ -734,21 +734,43 @@ const renderRatingsCharts = () => {
     },
   });
 };
-
-const computeBattingRating = (player) => {
+//Calculates the ratings of each player based on runs, average runs per game, strike rate, half centuries, centuries.
+/*const computeBattingRating = (player) => {
   const runsScore = Math.min(player.runs / 300, 1) * 4;
   const avgScore = Math.min(player.average / 50, 1) * 3;
   const srScore = Math.min(player.strikeRate / 200, 1) * 2;
   const milestoneScore = Math.min(player.halfCenturies * 0.4 + player.centuries * 0.8, 1) * 1;
   return clampRating(runsScore + avgScore + srScore + milestoneScore);
-};
+};*/
+const computeBattingRating = (player) => {
+  const avgScore = Math.min(player.average / 35, 1) * 5;
+  const srScore = Math.min(player.strikeRate / 180, 1) * 4;
+  const boundaryRate = (player.fours * 4 + player.sixes * 6) / player.runs;
+  const boundaryScore = Math.min(boundaryRate / 0.6, 1) * 1;
 
-const computeBowlingRating = (player) => {
+  return clampRating(avgScore + srScore + boundaryScore);
+};
+//Calculates the ratings of each player based on wickets, balls bowled.
+/*const computeBowlingRating = (player) => {
   const wicketScore = Math.min(player.wickets / 15, 1) * 5;
   const economyBase = player.economy > 0 ? Math.min(10 / player.economy, 1) : 0;
   const economyScore = economyBase * 3;
   const volumeScore = Math.min(player.ballsBowled / 120, 1) * 2;
   return clampRating(wicketScore + economyScore + volumeScore);
+};*/
+const computeBowlingRating = (player) => {
+  const economyBase = player.economy > 0 ? Math.min(6 / player.economy, 1) : 0;
+  const economyScore = economyBase * 5;
+
+  const estimatedInnings = player.ballsBowled / 12;
+  const wicketRate = player.wickets / estimatedInnings;
+  const wicketScore = Math.min(wicketRate / 0.5, 1) * 4;
+
+  const wicketCostScore = player.wickets > 0 
+    ? Math.min(6 / (player.economy * (player.ballsBowled / player.wickets / 6)), 1) * 1
+    : 0;
+
+  return clampRating(economyScore + wicketScore + wicketCostScore);
 };
 
 const renderRatings = () => {
