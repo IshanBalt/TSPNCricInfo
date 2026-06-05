@@ -742,15 +742,16 @@ const renderRatingsCharts = () => {
   const milestoneScore = Math.min(player.halfCenturies * 0.4 + player.centuries * 0.8, 1) * 1;
   return clampRating(runsScore + avgScore + srScore + milestoneScore);
 };*/
+
+
 const computeBattingRating = (player) => {
   const avgScore = Math.min(player.average / 35, 1) * 5;
-  const srScore = Math.min(player.strikeRate / 180, 1) * 4;
-  const boundaryRuns = (Number(player.fours) || 0) * 4 + (Number(player.sixes) || 0) * 6;
-  const boundaryRate = player.runs > 0 ? boundaryRuns / player.runs : 0;
-  const boundaryScore = Math.min(boundaryRate / 0.6, 1) * 1;
+  const srScore = Math.min(player.strikeRate / 180, 1) * 5;
 
-  return clampRating(avgScore + srScore + boundaryScore);
+  return clampRating(avgScore + srScore);
 };
+
+
 /*const computeBowlingRating = (player) => {
   const wicketScore = Math.min(player.wickets / 15, 1) * 5;
   const economyBase = player.economy > 0 ? Math.min(10 / player.economy, 1) : 0;
