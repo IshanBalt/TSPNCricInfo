@@ -1509,6 +1509,84 @@ body.access-locked footer {
 }
 
 /* --- Oracle chat --- */
+.recap-section .section-header {
+  margin-bottom: 0;
+}
+
+.recap-card {
+  background: var(--tspn-surface);
+  border: 1px solid var(--tspn-border);
+  border-radius: 1rem;
+  padding: 1.5rem;
+  margin-top: 0.75rem;
+  animation: fadeUp 0.3s ease;
+}
+
+.recap-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.recap-game-name {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--tspn-text);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.recap-season {
+  font-size: 0.8rem;
+  color: var(--tspn-text-muted);
+  background: var(--tspn-accent-soft);
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.recap-text {
+  font-size: 1rem;
+  line-height: 1.65;
+  color: var(--tspn-text);
+}
+
+.recap-loading {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0;
+}
+
+.recap-loading span {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--tspn-text-muted);
+  animation: recapBounce 1.2s ease infinite;
+}
+
+.recap-loading span:nth-child(2) { animation-delay: 0.2s; }
+.recap-loading span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes recapBounce {
+  0%, 60%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-5px); }
+}
+
+.recap-empty,
+.recap-error {
+  font-size: 0.9rem;
+  color: var(--tspn-text-muted);
+  padding: 0.5rem 0;
+}
+
+.recap-error {
+  color: var(--tspn-accent);
+}
+
 .oracle-layout {
   flex: 1;
   display: flex;

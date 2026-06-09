@@ -508,6 +508,7 @@ const renderHome = () => {
     );
   }
   renderPedestal();
+  renderRecap();
 };
 
 const renderPedestal = () => {
@@ -593,6 +594,90 @@ const renderPedestal = () => {
   }
 
   container.appendChild(pedestal);
+};
+
+const RECAP_CACHE_PREFIX = "tspnRecap_";
+
+const renderRecap = async () => {
+  const container = document.getElementById("home-recap");
+  if (!container) return;
+
+  const activeGames = getLoadedGames();
+  if (!activeGames.length) {
+    container.innerHTML = '<p class="recap-empty">No game data available yet.</p>';
+    return;
+  }
+
+  const latest = activeGames[activeGames.length - 1];
+  const summary = summarizeSeasonGame(latest);
+  const cacheKey = RECAP_CACHE_PREFIX + summary.name;
+  const cached = localStorage.getItem(cacheKey);
+
+  const renderRecapContent = (recapText) => {
+    container.innerHTML = '<div class="recap-header"><span class="recap-game-name"></span><span class="recap-season"></span></div><div class="recap-text"></div>';
+    container.querySelector(".recap-game-name").textContent = summary.name;
+    container.querySelector(".recap-season").textContent = "Season " + summary.season;
+    container.querySelector(".recap-text").textContent = recapText;
+  };
+
+  if (cached) {
+    renderRecapContent(cached);
+    return;
+  }
+
+  container.innerHTML = '<div class="recap-loading"><span></span><span></span><span></span></div>';
+
+  try {
+    const recap = await generateGameRecap(summary);
+    localStorage.setItem(cacheKey, recap);
+    renderRecapContent(recap);
+  } catch (err) {
+    container.innerHTML = `<p class="recap-error">Could not generate recap. ${err.message}</p>`;
+  }
+};
+
+const generateGameRecap = async (summary) => {
+  if (!GROQ_API_KEY) throw new Error("Missing Groq API key.");
+
+  const topScorer = summary.topRuns ? `${summary.topRuns.name} (${summary.topRuns.runs})` : "N/A";
+  const topWicket = summary.topWickets ? `${summary.topWickets.name} (${summary.topWickets.wickets})` : "N/A";
+
+  const payload = {
+    model: "llama-3.3-70b-versatile",
+    temperature: 0.3,
+    messages: [
+      {
+        role: "system",
+        content: "You are a cricket commentator for TSPN Cricinfo. Write a concise 2-3 sentence recap of the game based only on the provided stats. Use an energetic, sportscaster tone. Include specific player names and numbers. Do not add anything not in the data.",
+      },
+      {
+        role: "user",
+        content: `Summarize this TSPN cricket game in 2-3 energetic sentences:
+Game: ${summary.name}
+Season: ${summary.season}
+Total runs: ${summary.totalRuns}
+Total wickets: ${summary.totalWickets}
+Winner: ${summary.winner || "N/A"} ${summary.winnerScore || ""}
+Top scorer: ${topScorer}
+Top wicket taker: ${topWicket}
+Player count: ${summary.playerCount}`,
+      },
+    ],
+  };
+
+  const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${GROQ_API_KEY}` },
+    body: JSON.stringify(payload),
+  });
+
+  let data;
+  try { data = await response.json(); } catch { throw new Error("Groq returned non-JSON."); }
+  if (!response.ok) {
+    const detail = data?.error?.message || data?.error || response.statusText;
+    throw new Error(`Groq error (${response.status}): ${detail}`);
+  }
+  return data?.choices?.[0]?.message?.content || "No recap generated.";
 };
 
 const renderPlayers = () => {
@@ -3009,6 +3094,13 @@ document.addEventListener("DOMContentLoaded", () => {
       await loadSheetData();
     } catch (error) {
       console.error(error);
+    }
+    if (page === "home") {
+      try {
+        await loadGamesData();
+      } catch (error) {
+        console.error(error);
+      }
     }
     if (page === "ratings") {
       try {
