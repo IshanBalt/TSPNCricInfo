@@ -1610,6 +1610,12 @@ const updateProfileCharts = (playerName) => {
     });
   }
 
+  // Equivalents
+  const equivContainer = document.getElementById("profile-equivalents");
+  if (equivContainer) {
+    renderEquivCard(player, equivContainer);
+  }
+
   // Trend tags
   const runsDataValues = hasGameData ? stats.map((s) => s.runs) : [];
   const wktsDataValues = hasGameData ? stats.map((s) => s.wickets) : [];
@@ -2580,12 +2586,244 @@ const setupThemeToggle = () => {
   updateIcon();
 };
 
+// --- IPL Equivalents: matching engine ---
+let iplPlayersCache = null;
+
+const loadIplPlayers = async () => {
+  if (iplPlayersCache) return iplPlayersCache;
+  try {
+    const res = await fetch("ipl-players.json");
+    if (!res.ok) throw new Error(`Failed to load IPL data (${res.status})`);
+    iplPlayersCache = await res.json();
+    return iplPlayersCache;
+  } catch (error) {
+    console.warn("Could not load IPL players:", error);
+    return [];
+  }
+};
+
+const detectRole = (player) => {
+  const bowlingWorkload = player.ballsBowled || 0;
+  const battingWorkload = player.ballsFaced || 0;
+  if (bowlingWorkload >= 24 && battingWorkload >= 20) return "all-rounder";
+  if (bowlingWorkload >= 24) return "bowler";
+  return "batter";
+};
+
+const computeSimilarity = (tspnPlayer, iplPlayers) => {
+  const stats = ["runs", "average", "strikeRate", "wickets", "economy"];
+  const logStats = ["runs", "wickets"];
+
+  const transform = (value, stat) => {
+    const v = value || 0;
+    return logStats.includes(stat) && v > 0 ? Math.log1p(v) : v;
+  };
+
+  const mean = {};
+  const std = {};
+  for (const stat of stats) {
+    const values = iplPlayers.map((p) => transform(p[stat], stat));
+    const finite = values.filter((v) => Number.isFinite(v));
+    const m = finite.reduce((s, v) => s + v, 0) / (finite.length || 1);
+    const variance = finite.reduce((s, v) => s + (v - m) ** 2, 0) / (finite.length || 1);
+    mean[stat] = m;
+    std[stat] = Math.sqrt(variance) || 1;
+  }
+
+  const normalize = (value, stat) => (transform(value, stat) - mean[stat]) / std[stat];
+
+  const tspnNorm = {};
+  for (const stat of stats) tspnNorm[stat] = normalize(tspnPlayer[stat], stat);
+
+  const role = detectRole(tspnPlayer);
+  const weights = (() => {
+    if (role === "batter") return { runs: 0.3, average: 0.25, strikeRate: 0.25, wickets: 0.1, economy: 0.1 };
+    if (role === "bowler") return { runs: 0.1, average: 0.1, strikeRate: 0.1, wickets: 0.35, economy: 0.35 };
+    return { runs: 0.2, average: 0.2, strikeRate: 0.2, wickets: 0.2, economy: 0.2 };
+  })();
+
+  const scored = iplPlayers
+    .map((ipl) => {
+      let dist = 0;
+      for (const stat of stats) {
+        const diff = tspnNorm[stat] - normalize(ipl[stat] || 0, stat);
+        dist += weights[stat] * diff * diff;
+      }
+      const d = Math.sqrt(dist);
+      return { player: ipl, distance: d, similarity: Math.max(0, Math.min(1, 1 - d / 3)) };
+    })
+    .sort((a, b) => a.distance - b.distance);
+
+  return scored.slice(0, 3);
+};
+
+const findEquivalent = async (tspnPlayer) => {
+  const iplPlayers = await loadIplPlayers();
+  if (!iplPlayers.length) return [];
+  return computeSimilarity(tspnPlayer, iplPlayers);
+};
+
+const buildEquivRows = (tspnPlayer, results) => {
+  const rows = [
+    { label: "Runs", key: "runs", better: "higher" },
+    { label: "Average", key: "average", better: "higher" },
+    { label: "Strike rate", key: "strikeRate", better: "higher" },
+    { label: "Wickets", key: "wickets", better: "higher" },
+    { label: "Economy", key: "economy", better: "lower" },
+  ];
+  return rows.map((row) => {
+    const tspnVal = tspnPlayer[row.key] || 0;
+    const iplVal = results.player[row.key] || 0;
+    return { label: row.label, tspn: tspnVal, ipl: iplVal };
+  });
+};
+
+const renderEquivCard = (tspnPlayer, container) => {
+  if (!container) return;
+  container.innerHTML = '<p style="color: #999; padding: 1rem;">Loading equivalents...</p>';
+  findEquivalent(tspnPlayer).then((results) => {
+    if (!results.length) {
+      container.innerHTML = '<p style="color: #999; padding: 1rem;">No IPL equivalents found.</p>';
+      return;
+    }
+    container.innerHTML = "";
+    const heading = document.createElement("h4");
+    heading.style.cssText = "margin: 0 0 0.5rem; font-size: 1.1rem;";
+    heading.textContent = "IPL equivalents";
+    container.appendChild(heading);
+
+    results.forEach((result) => {
+      const card = document.createElement("div");
+      card.className = "equiv-card";
+
+      const header = document.createElement("div");
+      header.className = "equiv-card-header";
+      header.innerHTML = `
+        <strong>${result.player.name}</strong>
+        <span class="pill">${(result.similarity * 100).toFixed(0)}% match</span>
+      `;
+      card.appendChild(header);
+
+      const tag = document.createElement("div");
+      tag.className = "equiv-role-tag";
+      tag.textContent = result.player.role || detectRole(result.player);
+      card.appendChild(tag);
+
+      const rows = buildEquivRows(tspnPlayer, result);
+      rows.forEach((r) => {
+        const bar = document.createElement("div");
+        bar.className = "equiv-bar-row";
+        const total = Number(r.tspn) + Number(r.ipl) || 1;
+        const pctTspn = (r.tspn / total) * 100;
+        bar.innerHTML = `
+          <div class="equiv-bar-label">${r.label}</div>
+          <div class="equiv-bar">
+            <div class="equiv-fill equiv-tspn" style="width: ${pctTspn.toFixed(1)}%"></div>
+            <div class="equiv-fill equiv-ipl" style="width: ${(100 - pctTspn).toFixed(1)}%"></div>
+          </div>
+          <div class="equiv-bar-values">
+            <span>${formatCompareValue(r.tspn)}</span>
+            <span>${formatCompareValue(r.ipl)}</span>
+          </div>
+        `;
+        card.appendChild(bar);
+      });
+
+      container.appendChild(card);
+    });
+  });
+};
+
+const ensureEquivalentsNav = () => {
+  const nav = document.querySelector(".nav");
+  if (!nav) return;
+  const links = Array.from(nav.querySelectorAll("a"));
+  const exists = links.some((a) => {
+    const href = a.getAttribute("href") || "";
+    const txt = (a.textContent || "").trim().toLowerCase();
+    return href.endsWith("equivalents.html") || txt === "equivalents";
+  });
+  if (exists) return;
+  const a = document.createElement("a");
+  a.className = "nav-link";
+  a.href = "equivalents.html";
+  a.textContent = "Equivalents";
+  nav.appendChild(a);
+};
+
+const renderEquivalents = async () => {
+  const container = document.getElementById("equivalents-container");
+  const status = document.getElementById("equivalents-status");
+  if (!container) return;
+  container.innerHTML = "";
+  if (status) status.textContent = "Finding IPL equivalents for all players...";
+
+  const iplPlayers = await loadIplPlayers();
+  if (!iplPlayers.length) {
+    container.innerHTML = '<p>Could not load IPL player data.</p>';
+    if (status) status.textContent = "Failed to load IPL data.";
+    return;
+  }
+
+  const table = document.createElement("table");
+  table.className = "stats-table equiv-table";
+
+  const thead = document.createElement("thead");
+  thead.innerHTML = `
+    <tr>
+      <th>TSPN Player</th>
+      <th>Role</th>
+      <th>IPL Equivalent</th>
+      <th>IPL Role</th>
+      <th>Match</th>
+      <th>Runs</th>
+      <th>Avg</th>
+      <th>SR</th>
+      <th>Wkts</th>
+      <th>Econ</th>
+    </tr>
+  `;
+  table.appendChild(thead);
+
+  const tbody = document.createElement("tbody");
+  for (const player of players) {
+    const results = computeSimilarity(player, iplPlayers);
+    const top = results[0];
+    const tr = document.createElement("tr");
+    if (top) {
+      tr.innerHTML = `
+        <td><strong>${formatPlayerDisplayName(player.name)}</strong></td>
+        <td>${detectRole(player)}</td>
+        <td>${top.player.name}</td>
+        <td>${top.player.role || detectRole(top.player)}</td>
+        <td>${(top.similarity * 100).toFixed(0)}%</td>
+        <td>${top.player.runs}</td>
+        <td>${formatDecimal(top.player.average)}</td>
+        <td>${formatDecimal(top.player.strikeRate)}</td>
+        <td>${top.player.wickets}</td>
+        <td>${formatDecimal(top.player.economy)}</td>
+      `;
+    } else {
+      tr.innerHTML = `
+        <td><strong>${formatPlayerDisplayName(player.name)}</strong></td>
+        <td>${detectRole(player)}</td>
+        <td colspan="8" style="color: #999;">No match found</td>
+      `;
+    }
+    tbody.appendChild(tr);
+  }
+  table.appendChild(tbody);
+  container.appendChild(table);
+  if (status) status.textContent = `Showing IPL equivalents for ${players.length} players.`;
+};
+
 document.addEventListener("DOMContentLoaded", () => {
   initTheme();
   loadStoredData();
   initAccessGate();
   ensureProfilesNav();
   ensureNrrNav();
+  ensureEquivalentsNav();
   setupThemeToggle();
   const page = document.body.dataset.page;
 
@@ -2621,6 +2859,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (page === "nrr") {
       renderNrr();
       startNrrAutoRefresh();
+    }
+    if (page === "equivalents") {
+      renderEquivalents();
     }
   };
 
