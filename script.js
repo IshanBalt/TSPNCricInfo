@@ -2642,8 +2642,8 @@ const computeSimilarity = (tspnPlayer, iplPlayers, roleOverride) => {
 
   const role = roleOverride || detectRole(tspnPlayer);
   const weights = (() => {
-    if (role === "batter") return { runs: 0.3, average: 0.25, strikeRate: 0.25, wickets: 0.1, economy: 0.1 };
-    if (role === "bowler") return { runs: 0.1, average: 0.1, strikeRate: 0.1, wickets: 0.35, economy: 0.35 };
+    if (role === "batter") return { runs: 0.35, average: 0.35, strikeRate: 0.3, wickets: 0, economy: 0 };
+    if (role === "bowler") return { runs: 0, average: 0, strikeRate: 0, wickets: 0.5, economy: 0.5 };
     return { runs: 0.2, average: 0.2, strikeRate: 0.2, wickets: 0.2, economy: 0.2 };
   })();
 
