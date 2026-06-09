@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TSPN Cricinfo — The Oracle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Sans:wght@300;400;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-page="oracle">
+  <header class="site-header">
+    <div class="brand">
+      <span class="brand-mark">TSPN</span>
+      <div class="brand-text">
+        <span class="brand-title">Cricinfo</span>
+        <span class="brand-tag">Community Cricket Hub</span>
+      </div>
+    </div>
+      <nav class="nav">
+        <a class="nav-link" href="index.html">Home</a>
+        <a class="nav-link" href="players.html">Players</a>
+        <a class="nav-link" href="records.html">Records</a>
+        <a class="nav-link" href="ratings.html">Ratings</a>
+        <a class="nav-link" href="compare.html">Compare</a>
+        <a class="nav-link" href="games.html">Games</a>
+        <a class="nav-link" href="seasons.html">Seasons</a>
+        <a class="nav-link" href="simulation.html">Simulation</a>
+        <a class="nav-link" href="profiles.html">Profiles</a>
+        <a class="nav-link" href="nrr.html">NRR</a>
+        <a class="nav-link" href="equivalents.html">Equivalents</a>
+        <a class="nav-link is-active" href="oracle.html">Oracle</a>
+      </nav>
+    <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">🌙</button>
+  </header>
+  <main class="oracle-layout">
+    <section class="oracle-section">
+      <div class="section-header oracle-header">
+        <h2>The Oracle</h2>
+        <p>Ask anything about TSPN player stats, game history, and performance trends.</p>
+      </div>
+      <div class="oracle-chat" id="oracle-chat">
+        <div class="oracle-messages" id="oracle-messages">
+          <div class="oracle-message bot">
+            <div class="oracle-avatar">🔮</div>
+            <div class="oracle-bubble">I am The Oracle. Ask me anything about TSPN players, stats, and games.</div>
+          </div>
+        </div>
+        <div class="oracle-prompt" id="oracle-prompt">
+          <textarea
+            class="oracle-input"
+            id="oracle-input"
+            placeholder="Ask The Oracle..."
+            rows="1"
+          ></textarea>
+          <button class="oracle-send" id="oracle-send" aria-label="Ask">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <p>Made for the TSPN community. Answers powered by Groq.</p>
+  </footer>
+  <script src="script.js"></script>
+</body>
+</html>

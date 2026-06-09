@@ -2819,6 +2819,143 @@ const renderEquivalents = async () => {
   if (status) status.textContent = `Showing IPL equivalents for ${players.length} players.`;
 };
 
+// --- The Oracle: AI-powered TSPN Q&A ---
+const oracleState = {
+  messages: [],
+  isLoading: false,
+};
+
+const buildOracleContext = () => {
+  let ctx = `TSPN Cricinfo player stats (current season):\n`;
+  for (const p of players) {
+    ctx += `- ${p.name}: ${p.runs} runs in ${p.innings} inns, avg ${p.average}, SR ${p.strikeRate}, ${p.wickets} wkts, econ ${p.economy}\n`;
+  }
+  if (games && games.length) {
+    ctx += `\nGame results:\n`;
+    for (const g of games.slice(0, 20)) {
+      const header = g.header || [];
+      const rows = g.rows || [];
+      const dateIdx = header.findIndex((h) => /date/i.test(h));
+      const date = dateIdx >= 0 ? rows[0]?.[dateIdx] || "" : "";
+      ctx += `\nMatch ${g.sheetName || ""} (${date}):\n`;
+      for (const row of rows.slice(0, 8)) {
+        const cells = row.map ? row.map((c) => String(c || "")) : row;
+        ctx += `  ${cells.slice(0, 5).join(" | ")}\n`;
+      }
+    }
+  }
+  return ctx;
+};
+
+const askOracle = async (question) => {
+  if (!GROQ_API_KEY) throw new Error("Missing Groq API key.");
+  const context = buildOracleContext();
+  const payload = {
+    model: "llama-3.3-70b-versatile",
+    temperature: 0.3,
+    messages: [
+      {
+        role: "system",
+        content: "You are The Oracle, an expert cricket analyst for TSPN Cricinfo. Answer questions concisely based ONLY on the provided player stats and game data. Use specific numbers. If the data doesn't contain enough info, say so. Keep responses under 4 paragraphs.",
+      },
+      {
+        role: "user",
+        content: `Here is the current TSPN data:\n\n${context}\n\nQuestion: ${question}`,
+      },
+    ],
+  };
+
+  const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${GROQ_API_KEY}` },
+    body: JSON.stringify(payload),
+  });
+
+  let data;
+  try { data = await response.json(); } catch { throw new Error("Groq returned non-JSON."); }
+  if (!response.ok) {
+    const detail = data?.error?.message || data?.error || response.statusText;
+    throw new Error(`Groq error (${response.status}): ${detail}`);
+  }
+  return data?.choices?.[0]?.message?.content || "No response.";
+};
+
+const initOracle = () => {
+  const input = document.getElementById("oracle-input");
+  const send = document.getElementById("oracle-send");
+  const messages = document.getElementById("oracle-messages");
+  if (!input || !send || !messages) return;
+
+  const addMessage = (text, role) => {
+    const div = document.createElement("div");
+    div.className = `oracle-message ${role === "user" ? "user" : "bot"}`;
+    div.innerHTML =
+      role === "user"
+        ? `<div class="oracle-avatar">U</div><div class="oracle-bubble">${text.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</div>`
+        : `<div class="oracle-avatar">🔮</div><div class="oracle-bubble">${text.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</div>`;
+    messages.appendChild(div);
+    messages.scrollTop = messages.scrollHeight;
+  };
+
+  const showTyping = () => {
+    const div = document.createElement("div");
+    div.className = "oracle-message bot";
+    div.id = "oracle-typing";
+    div.innerHTML = '<div class="oracle-avatar">🔮</div><div class="oracle-bubble oracle-typing"><span></span><span></span><span></span></div>';
+    messages.appendChild(div);
+    messages.scrollTop = messages.scrollHeight;
+  };
+
+  const hideTyping = () => {
+    const el = document.getElementById("oracle-typing");
+    if (el) el.remove();
+  };
+
+  const handleSend = async () => {
+    const q = input.value.trim();
+    if (!q || oracleState.isLoading) return;
+    input.value = "";
+    input.style.height = "auto";
+    send.disabled = true;
+    send.classList.remove("has-text");
+    oracleState.isLoading = true;
+
+    addMessage(q, "user");
+    showTyping();
+
+    try {
+      const answer = await askOracle(q);
+      hideTyping();
+      addMessage(answer, "bot");
+    } catch (err) {
+      hideTyping();
+      addMessage(`Error: ${err.message}`, "bot");
+    }
+
+    oracleState.isLoading = false;
+    send.disabled = false;
+  };
+
+  input.addEventListener("input", () => {
+    input.style.height = "auto";
+    input.style.height = Math.min(input.scrollHeight, 160) + "px";
+    if (input.value.trim()) {
+      send.classList.add("has-text");
+    } else {
+      send.classList.remove("has-text");
+    }
+  });
+
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
+  });
+
+  send.addEventListener("click", handleSend);
+};
+
 document.addEventListener("DOMContentLoaded", () => {
   initTheme();
   loadStoredData();
@@ -2861,6 +2998,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     if (page === "equivalents") {
       renderEquivalents();
+    }
+    if (page === "oracle") {
+      initOracle();
     }
   };
 
