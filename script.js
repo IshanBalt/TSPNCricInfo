@@ -2610,7 +2610,7 @@ const detectRole = (player) => {
   return "batter";
 };
 
-const computeSimilarity = (tspnPlayer, iplPlayers) => {
+const computeSimilarity = (tspnPlayer, iplPlayers, roleOverride) => {
   const stats = ["runs", "average", "strikeRate", "wickets", "economy"];
   const logStats = ["runs", "wickets"];
 
@@ -2635,7 +2635,7 @@ const computeSimilarity = (tspnPlayer, iplPlayers) => {
   const tspnNorm = {};
   for (const stat of stats) tspnNorm[stat] = normalize(tspnPlayer[stat], stat);
 
-  const role = detectRole(tspnPlayer);
+  const role = roleOverride || detectRole(tspnPlayer);
   const weights = (() => {
     if (role === "batter") return { runs: 0.3, average: 0.25, strikeRate: 0.25, wickets: 0.1, economy: 0.1 };
     if (role === "bowler") return { runs: 0.1, average: 0.1, strikeRate: 0.1, wickets: 0.35, economy: 0.35 };
@@ -2657,10 +2657,10 @@ const computeSimilarity = (tspnPlayer, iplPlayers) => {
   return scored.slice(0, 3);
 };
 
-const findEquivalent = async (tspnPlayer) => {
+const findEquivalent = async (tspnPlayer, roleOverride) => {
   const iplPlayers = await loadIplPlayers();
   if (!iplPlayers.length) return [];
-  return computeSimilarity(tspnPlayer, iplPlayers);
+  return computeSimilarity(tspnPlayer, iplPlayers, roleOverride);
 };
 
 const buildEquivRows = (tspnPlayer, results) => {
@@ -2678,8 +2678,79 @@ const buildEquivRows = (tspnPlayer, results) => {
   });
 };
 
+const appendEquivCard = (tspnPlayer, result, container) => {
+  const card = document.createElement("div");
+  card.className = "equiv-card";
+
+  const header = document.createElement("div");
+  header.className = "equiv-card-header";
+  header.innerHTML = `
+    <strong>${result.player.name}</strong>
+    <span class="pill">${(result.similarity * 100).toFixed(0)}% match</span>
+  `;
+  card.appendChild(header);
+
+  const tag = document.createElement("div");
+  tag.className = "equiv-role-tag";
+  tag.textContent = result.player.role || detectRole(result.player);
+  card.appendChild(tag);
+
+  const rows = buildEquivRows(tspnPlayer, result);
+  rows.forEach((r) => {
+    const bar = document.createElement("div");
+    bar.className = "equiv-bar-row";
+    const total = Number(r.tspn) + Number(r.ipl) || 1;
+    const pctTspn = (r.tspn / total) * 100;
+    bar.innerHTML = `
+      <div class="equiv-bar-label">${r.label}</div>
+      <div class="equiv-bar">
+        <div class="equiv-fill equiv-tspn" style="width: ${pctTspn.toFixed(1)}%"></div>
+        <div class="equiv-fill equiv-ipl" style="width: ${(100 - pctTspn).toFixed(1)}%"></div>
+      </div>
+      <div class="equiv-bar-values">
+        <span>${formatCompareValue(r.tspn)}</span>
+        <span>${formatCompareValue(r.ipl)}</span>
+      </div>
+    `;
+    card.appendChild(bar);
+  });
+
+  container.appendChild(card);
+};
+
 const renderEquivCard = (tspnPlayer, container) => {
   if (!container) return;
+  const role = detectRole(tspnPlayer);
+
+  if (role === "all-rounder") {
+    container.innerHTML = '<p style="color: #999; padding: 1rem;">Loading equivalents...</p>';
+    Promise.all([
+      findEquivalent(tspnPlayer, "batter"),
+      findEquivalent(tspnPlayer, "bowler"),
+    ]).then(([batResults, bowlResults]) => {
+      container.innerHTML = "";
+      if (!batResults.length && !bowlResults.length) {
+        container.innerHTML = '<p style="color: #999; padding: 1rem;">No IPL equivalents found.</p>';
+        return;
+      }
+      if (batResults.length) {
+        const h = document.createElement("h4");
+        h.style.cssText = "margin: 0.5rem 0 0.3rem; font-size: 1rem;";
+        h.textContent = "Batting equivalent";
+        container.appendChild(h);
+        appendEquivCard(tspnPlayer, batResults[0], container);
+      }
+      if (bowlResults.length) {
+        const h = document.createElement("h4");
+        h.style.cssText = "margin: 0.5rem 0 0.3rem; font-size: 1rem;";
+        h.textContent = "Bowling equivalent";
+        container.appendChild(h);
+        appendEquivCard(tspnPlayer, bowlResults[0], container);
+      }
+    });
+    return;
+  }
+
   container.innerHTML = '<p style="color: #999; padding: 1rem;">Loading equivalents...</p>';
   findEquivalent(tspnPlayer).then((results) => {
     if (!results.length) {
@@ -2693,43 +2764,7 @@ const renderEquivCard = (tspnPlayer, container) => {
     container.appendChild(heading);
 
     results.forEach((result) => {
-      const card = document.createElement("div");
-      card.className = "equiv-card";
-
-      const header = document.createElement("div");
-      header.className = "equiv-card-header";
-      header.innerHTML = `
-        <strong>${result.player.name}</strong>
-        <span class="pill">${(result.similarity * 100).toFixed(0)}% match</span>
-      `;
-      card.appendChild(header);
-
-      const tag = document.createElement("div");
-      tag.className = "equiv-role-tag";
-      tag.textContent = result.player.role || detectRole(result.player);
-      card.appendChild(tag);
-
-      const rows = buildEquivRows(tspnPlayer, result);
-      rows.forEach((r) => {
-        const bar = document.createElement("div");
-        bar.className = "equiv-bar-row";
-        const total = Number(r.tspn) + Number(r.ipl) || 1;
-        const pctTspn = (r.tspn / total) * 100;
-        bar.innerHTML = `
-          <div class="equiv-bar-label">${r.label}</div>
-          <div class="equiv-bar">
-            <div class="equiv-fill equiv-tspn" style="width: ${pctTspn.toFixed(1)}%"></div>
-            <div class="equiv-fill equiv-ipl" style="width: ${(100 - pctTspn).toFixed(1)}%"></div>
-          </div>
-          <div class="equiv-bar-values">
-            <span>${formatCompareValue(r.tspn)}</span>
-            <span>${formatCompareValue(r.ipl)}</span>
-          </div>
-        `;
-        card.appendChild(bar);
-      });
-
-      container.appendChild(card);
+      appendEquivCard(tspnPlayer, result, container);
     });
   });
 };
@@ -2773,6 +2808,7 @@ const renderEquivalents = async () => {
     <tr>
       <th>TSPN Player</th>
       <th>Role</th>
+      <th>Eq. Type</th>
       <th>IPL Equivalent</th>
       <th>IPL Role</th>
       <th>Match</th>
@@ -2785,32 +2821,45 @@ const renderEquivalents = async () => {
   `;
   table.appendChild(thead);
 
-  const tbody = document.createElement("tbody");
-  for (const player of players) {
-    const results = computeSimilarity(player, iplPlayers);
-    const top = results[0];
+  const makeRow = (player, result, eqType) => {
     const tr = document.createElement("tr");
-    if (top) {
+    if (result) {
       tr.innerHTML = `
         <td><strong>${formatPlayerDisplayName(player.name)}</strong></td>
         <td>${detectRole(player)}</td>
-        <td>${top.player.name}</td>
-        <td>${top.player.role || detectRole(top.player)}</td>
-        <td>${(top.similarity * 100).toFixed(0)}%</td>
-        <td>${top.player.runs}</td>
-        <td>${formatDecimal(top.player.average)}</td>
-        <td>${formatDecimal(top.player.strikeRate)}</td>
-        <td>${top.player.wickets}</td>
-        <td>${formatDecimal(top.player.economy)}</td>
+        <td><span class="pill pill-sm">${eqType}</span></td>
+        <td>${result.player.name}</td>
+        <td>${result.player.role || detectRole(result.player)}</td>
+        <td>${(result.similarity * 100).toFixed(0)}%</td>
+        <td>${result.player.runs}</td>
+        <td>${formatDecimal(result.player.average)}</td>
+        <td>${formatDecimal(result.player.strikeRate)}</td>
+        <td>${result.player.wickets}</td>
+        <td>${formatDecimal(result.player.economy)}</td>
       `;
     } else {
       tr.innerHTML = `
         <td><strong>${formatPlayerDisplayName(player.name)}</strong></td>
         <td>${detectRole(player)}</td>
+        <td>${eqType}</td>
         <td colspan="8" style="color: #999;">No match found</td>
       `;
     }
-    tbody.appendChild(tr);
+    return tr;
+  };
+
+  const tbody = document.createElement("tbody");
+  for (const player of players) {
+    const role = detectRole(player);
+    if (role === "all-rounder") {
+      const batResult = computeSimilarity(player, iplPlayers, "batter");
+      const bowlResult = computeSimilarity(player, iplPlayers, "bowler");
+      tbody.appendChild(makeRow(player, batResult[0], "BAT"));
+      tbody.appendChild(makeRow(player, bowlResult[0], "BWL"));
+    } else {
+      const results = computeSimilarity(player, iplPlayers);
+      tbody.appendChild(makeRow(player, results[0], "—"));
+    }
   }
   table.appendChild(tbody);
   container.appendChild(table);

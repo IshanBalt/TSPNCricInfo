@@ -330,6 +330,15 @@ main {
   border-radius: 999px;
 }
 
+.pill-sm {
+  background: rgba(255, 255, 255, 0.16);
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .panel-body {
   display: grid;
   gap: 1rem;
