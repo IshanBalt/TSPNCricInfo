@@ -11,6 +11,7 @@ const RECORDS_STORAGE_KEY = "tspnRecords";
 const RATINGS_STORAGE_KEY = "tspnRatings";
 const RATINGS_SIGNATURE_KEY = "tspnRatingsSignature";
 const GAMES_SEASON_CACHE_KEY = "tspnGameSeasons";
+const THEME_STORAGE_KEY = "tspnTheme";
 const OVERSEAS_PLAYERS = ["Kruthik", "Thomas"];
 const OVERSEAS_PLAYER_ICON = "✈";
 const DEFAULT_SEASON_LABEL = "June 2026";
@@ -749,7 +750,7 @@ const computeBattingRating = (player) => {
   const srScore = Math.min(player.strikeRate / 180, 1) * 5;
 
   return clampRating(avgScore + srScore);
-};
+};ss
 
 
 /*const computeBowlingRating = (player) => {
@@ -2465,11 +2466,41 @@ const initAccessGate = () => {
   input.focus();
 };
 
+const initTheme = () => {
+  const saved = localStorage.getItem(THEME_STORAGE_KEY);
+  if (saved === "espn") {
+    document.documentElement.setAttribute("data-theme", "espn");
+  }
+};
+
+const setupThemeToggle = () => {
+  const btn = document.getElementById("themeToggle");
+  if (!btn) return;
+  const updateIcon = () => {
+    const isEspn = document.documentElement.getAttribute("data-theme") === "espn";
+    btn.textContent = isEspn ? "☀️" : "🌙";
+  };
+  btn.addEventListener("click", () => {
+    const current = document.documentElement.getAttribute("data-theme");
+    if (current === "espn") {
+      document.documentElement.removeAttribute("data-theme");
+      localStorage.setItem(THEME_STORAGE_KEY, "light");
+    } else {
+      document.documentElement.setAttribute("data-theme", "espn");
+      localStorage.setItem(THEME_STORAGE_KEY, "espn");
+    }
+    updateIcon();
+  });
+  updateIcon();
+};
+
 document.addEventListener("DOMContentLoaded", () => {
+  initTheme();
   loadStoredData();
   initAccessGate();
   ensureProfilesNav();
   ensureNrrNav();
+  setupThemeToggle();
   const page = document.body.dataset.page;
 
   const renderPage = () => {
