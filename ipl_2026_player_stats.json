@@ -1,0 +1,1381 @@
+{
+  "meta": {
+    "season": "IPL 2026",
+    "source": "Compiled from Indian Express (confirmed top 15 batters/bowlers as of Jun 1), SportsTak, Statz.ai, NDTV Sports",
+    "last_updated": "2026-06-09",
+    "corrections_applied": "Fixed fifties counts for Ishan Kishan (0→6), KL Rahul (0→5), Abhishek Sharma (0→4), Mitchell Marsh (0→3), Jos Buttler (0→4), Rajat Patidar (0→5, HS 61→93*). Fixed bowling: Siraj best 2/23→3/26 3w 0→1, Rasikh Salam best 3/36→4/24 3w 0→3, Hazlewood best 2/26→4/12 3w 0→1",
+    "teams": {
+      "RCB": "Royal Challengers Bengaluru (Champions)",
+      "GT": "Gujarat Titans (Runners-up)",
+      "RR": "Rajasthan Royals",
+      "SRH": "Sunrisers Hyderabad",
+      "PBKS": "Punjab Kings",
+      "DC": "Delhi Capitals",
+      "KKR": "Kolkata Knight Riders",
+      "CSK": "Chennai Super Kings",
+      "MI": "Mumbai Indians",
+      "LSG": "Lucknow Super Giants"
+    }
+  },
+  "top_15_batters": [
+    {
+      "rank": 1,
+      "player": "Vaibhav Sooryavanshi",
+      "team": "RR",
+      "role": "Batter",
+      "batting": {
+        "matches": 16,
+        "innings": 16,
+        "runs": 776,
+        "highest_score": 103,
+        "average": 48.50,
+        "strike_rate": 237.31,
+        "fours": 63,
+        "sixes": 72,
+        "fifties": 5,
+        "hundreds": 1
+      },
+      "bowling": {
+        "wickets": 0,
+        "economy": null,
+        "balls_bowled": 0
+      }
+    },
+    {
+      "rank": 2,
+      "player": "Shubman Gill",
+      "team": "GT",
+      "role": "Batter",
+      "batting": {
+        "matches": 16,
+        "innings": 16,
+        "runs": 732,
+        "highest_score": 104,
+        "average": 45.75,
+        "strike_rate": 163.02,
+        "fours": 74,
+        "sixes": 33,
+        "fifties": 6,
+        "hundreds": 1
+      },
+      "bowling": {
+        "wickets": 0,
+        "economy": null,
+        "balls_bowled": 0
+      }
+    },
+    {
+      "rank": 3,
+      "player": "Sai Sudharsan",
+      "team": "GT",
+      "role": "Batter",
+      "batting": {
+        "matches": 17,
+        "innings": 17,
+        "runs": 722,
+        "highest_score": 100,
+        "average": 45.13,
+        "strike_rate": 157.98,
+        "fours": 75,
+        "sixes": 30,
+        "fifties": 8,
+        "hundreds": 1
+      },
+      "bowling": {
+        "wickets": 0,
+        "economy": null,
+        "balls_bowled": 0
+      }
+    },
+    {
+      "rank": 4,
+      "player": "Virat Kohli",
+      "team": "RCB",
+      "role": "Batter",
+      "batting": {
+        "matches": 16,
+        "innings": 16,
+        "runs": 675,
+        "highest_score": "105*",
+        "average": 56.25,
+        "strike_rate": 165.84,
+        "fours": 73,
+        "sixes": 25,
+        "fifties": 5,
+        "hundreds": 1
+      },
+      "bowling": {
+        "wickets": 0,
+        "economy": null,
+        "balls_bowled": 0
+      }
+    },
+    {
+      "rank": 5,
+      "player": "Heinrich Klaasen",
+      "team": "SRH",
+      "role": "Wicketkeeper-Batter",
+      "batting": {
+        "matches": 15,
+        "innings": 15,
+        "runs": 624,
+        "highest_score": 69,
+        "average": 48.00,
+        "strike_rate": 160.00,
+        "fours": 48,
+        "sixes": 31,
+        "fifties": 6,
+        "hundreds": 0
+      },
+      "bowling": {
+        "wickets": 0,
+        "economy": null,
+        "balls_bowled": 0
+      }
+    },
+    {
+      "rank": 6,
+      "player": "Ishan Kishan",
+      "team": "SRH",
+      "role": "Wicketkeeper-Batter",
+      "batting": {
+        "matches": 15,
+        "innings": 15,
+        "runs": 602,
+        "highest_score": 91,
+        "average": 40.13,
+        "strike_rate": 182.42,
+        "fours": 60,
+        "sixes": 32,
+        "fifties": 6,
+        "hundreds": 0
+      },
+      "bowling": {
+        "wickets": 0,
+        "economy": null,
+        "balls_bowled": 0
+      }
+    },
+    {
+      "rank": 7,
+      "player": "KL Rahul",
+      "team": "DC",
+      "role": "Wicketkeeper-Batter",
+      "batting": {
+        "matches": 14,
+        "innings": 14,
+        "runs": 593,
+        "highest_score": "152*",
+        "average": 45.62,
+        "strike_rate": 174.41,
+        "fours": 56,
+        "sixes": 31,
+        "fifties": 5,
+        "hundreds": 1
+      },
+      "bowling": {
+        "wickets": 0,
+        "economy": null,
+        "balls_bowled": 0
+      }
+    },
+    {
+      "rank": 8,
+      "player": "Abhishek Sharma",
+      "team": "SRH",
+      "role": "All-rounder",
+      "batting": {
+        "matches": 15,
+        "innings": 15,
+        "runs": 563,
+        "highest_score": 135,
+        "average": 40.21,
+        "strike_rate": 204.72,
+        "fours": 50,
+        "sixes": 43,
+        "fifties": 4,
+        "hundreds": 1
+      },
+      "bowling": {
+        "wickets": 4,
+        "economy": 7.00,
+        "balls_bowled": 29,
+        "runs_conceded": 29
+      }
+    },
+    {
+      "rank": 9,
+      "player": "Mitchell Marsh",
+      "team": "LSG",
+      "role": "All-rounder",
+      "batting": {
+        "matches": 13,
+        "innings": 13,
+        "runs": 563,
+        "highest_score": 111,
+        "average": 43.31,
+        "strike_rate": 163.18,
+        "fours": 51,
+        "sixes": 36,
+        "fifties": 3,
+        "hundreds": 1
+      },
+      "bowling": {
+        "wickets": 0,
+        "economy": null,
+        "balls_bowled": 0
+      }
+    },
+    {
+      "rank": 10,
+      "player": "Jos Buttler",
+      "team": "GT",
+      "role": "Wicketkeeper-Batter",
+      "batting": {
+        "matches": 17,
+        "innings": 17,
+        "runs": 526,
+        "highest_score": 60,
+        "average": 37.57,
+        "strike_rate": 152.46,
+        "fours": 51,
+        "sixes": 26,
+        "fifties": 4,
+        "hundreds": 0
+      },
+      "bowling": {
+        "wickets": 0,
+        "economy": null,
+        "balls_bowled": 0
+      }
+    },
+    {
+      "rank": 11,
+      "player": "Dhruv Jurel",
+      "team": "RR",
+      "role": "Wicketkeeper-Batter",
+      "batting": {
+        "matches": 16,
+        "innings": 16,
+        "runs": 515,
+        "highest_score": "81*",
+        "average": 36.79,
+        "strike_rate": 154.65,
+        "fours": 47,
+        "sixes": 24,
+        "fifties": 5,
+        "hundreds": 0
+      },
+      "bowling": {
+        "wickets": 0,
+        "economy": null,
+        "balls_bowled": 0
+      }
+    },
+    {
+      "rank": 12,
+      "player": "Prabhsimran Singh",
+      "team": "PBKS",
+      "role": "Wicketkeeper-Batter",
+      "batting": {
+        "matches": 14,
+        "innings": 13,
+        "runs": 510,
+        "highest_score": "80*",
+        "average": 42.50,
+        "strike_rate": 168.87,
+        "fours": 55,
+        "sixes": 23,
+        "fifties": 6,
+        "hundreds": 0
+      },
+      "bowling": {
+        "wickets": 0,
+        "economy": null,
+        "balls_bowled": 0
+      }
+    },
+    {
+      "rank": 13,
+      "player": "Rajat Patidar",
+      "team": "RCB",
+      "role": "Batter",
+      "batting": {
+        "matches": 15,
+        "innings": 14,
+        "runs": 501,
+        "highest_score": "93*",
+        "average": 41.75,
+        "strike_rate": 192.69,
+        "fours": 30,
+        "sixes": 42,
+        "fifties": 5,
+        "hundreds": 0
+      },
+      "bowling": {
+        "wickets": 0,
+        "economy": null,
+        "balls_bowled": 0
+      }
+    },
+    {
+      "rank": 14,
+      "player": "Shreyas Iyer",
+      "team": "PBKS",
+      "role": "Batter",
+      "batting": {
+        "matches": 14,
+        "innings": 13,
+        "runs": 498,
+        "highest_score": 107,
+        "average": 55.33,
+        "strike_rate": 168.81,
+        "fours": 39,
+        "sixes": 30,
+        "fifties": 0,
+        "hundreds": 1
+      },
+      "bowling": {
+        "wickets": 0,
+        "economy": null,
+        "balls_bowled": 0
+      }
+    },
+    {
+      "rank": 15,
+      "player": "Cooper Connolly",
+      "team": "PBKS",
+      "role": "All-rounder",
+      "batting": {
+        "matches": 14,
+        "innings": 13,
+        "runs": 491,
+        "highest_score": 82,
+        "average": 44.64,
+        "strike_rate": 163.12,
+        "fours": 43,
+        "sixes": 32,
+        "fifties": 0,
+        "hundreds": 0
+      },
+      "bowling": {
+        "wickets": 0,
+        "economy": null,
+        "balls_bowled": 0
+      }
+    }
+  ],
+  "top_15_bowlers": [
+    {
+      "rank": 1,
+      "player": "Kagiso Rabada",
+      "team": "GT",
+      "role": "Bowler",
+      "bowling": {
+        "matches": 17,
+        "innings": 17,
+        "overs": "64.4",
+        "runs_conceded": 626,
+        "wickets": 29,
+        "average": 21.59,
+        "economy": 9.68,
+        "strike_rate": 13.38,
+        "best_bowling": "3/25",
+        "three_wkts": 5,
+        "five_wkts": 0
+      },
+      "batting": {
+        "matches": 17,
+        "innings": 0,
+        "runs": 47,
+        "average": null,
+        "strike_rate": null,
+        "fours": 0,
+        "sixes": 0
+      }
+    },
+    {
+      "rank": 2,
+      "player": "Bhuvneshwar Kumar",
+      "team": "RCB",
+      "role": "Bowler",
+      "bowling": {
+        "matches": 16,
+        "innings": 16,
+        "overs": "63.0",
+        "runs_conceded": 501,
+        "wickets": 28,
+        "average": 17.89,
+        "economy": 7.95,
+        "strike_rate": 13.50,
+        "best_bowling": "4/23",
+        "three_wkts": 6,
+        "five_wkts": 0
+      },
+      "batting": {
+        "matches": 16,
+        "innings": 0,
+        "runs": 34,
+        "average": null,
+        "strike_rate": null,
+        "fours": 0,
+        "sixes": 0
+      }
+    },
+    {
+      "rank": 3,
+      "player": "Jofra Archer",
+      "team": "RR",
+      "role": "Bowler",
+      "bowling": {
+        "matches": 16,
+        "innings": 16,
+        "overs": "60.0",
+        "runs_conceded": 559,
+        "wickets": 25,
+        "average": 22.36,
+        "economy": 9.32,
+        "strike_rate": 14.40,
+        "best_bowling": "3/17",
+        "three_wkts": 3,
+        "five_wkts": 0
+      },
+      "batting": {
+        "matches": 16,
+        "innings": 0,
+        "runs": 64,
+        "average": null,
+        "strike_rate": null,
+        "fours": 0,
+        "sixes": 0
+      }
+    },
+    {
+      "rank": 4,
+      "player": "Rashid Khan",
+      "team": "GT",
+      "role": "Bowler",
+      "bowling": {
+        "matches": 17,
+        "innings": 17,
+        "overs": "56.5",
+        "runs_conceded": 516,
+        "wickets": 21,
+        "average": 24.57,
+        "economy": 9.08,
+        "strike_rate": 16.24,
+        "best_bowling": "4/33",
+        "three_wkts": 3,
+        "five_wkts": 0
+      },
+      "batting": {
+        "matches": 17,
+        "innings": 0,
+        "runs": 0,
+        "average": null,
+        "strike_rate": null
+      }
+    },
+    {
+      "rank": 5,
+      "player": "Anshul Kamboj",
+      "team": "CSK",
+      "role": "Bowler",
+      "bowling": {
+        "matches": 14,
+        "innings": 14,
+        "overs": "50.2",
+        "runs_conceded": 530,
+        "wickets": 21,
+        "average": 25.24,
+        "economy": 10.53,
+        "strike_rate": 14.38,
+        "best_bowling": "3/22",
+        "three_wkts": 3,
+        "five_wkts": 0
+      },
+      "batting": {
+        "matches": 14,
+        "innings": 0,
+        "runs": 0,
+        "average": null,
+        "strike_rate": null
+      }
+    },
+    {
+      "rank": 6,
+      "player": "Eshan Malinga",
+      "team": "SRH",
+      "role": "Bowler",
+      "bowling": {
+        "matches": 15,
+        "innings": 15,
+        "overs": "54.2",
+        "runs_conceded": 507,
+        "wickets": 20,
+        "average": 25.35,
+        "economy": 9.33,
+        "strike_rate": null,
+        "best_bowling": "4/32",
+        "three_wkts": 2,
+        "five_wkts": 0
+      },
+      "batting": {
+        "matches": 15,
+        "innings": 0,
+        "runs": 0,
+        "average": null,
+        "strike_rate": null
+      }
+    },
+    {
+      "rank": 7,
+      "player": "Mohammed Siraj",
+      "team": "GT",
+      "role": "Bowler",
+      "bowling": {
+        "matches": 17,
+        "innings": 17,
+        "overs": "62.0",
+        "runs_conceded": 562,
+        "wickets": 19,
+        "average": 29.58,
+        "economy": 9.06,
+        "strike_rate": null,
+        "best_bowling": "3/26",
+        "three_wkts": 1,
+        "five_wkts": 0
+      },
+      "batting": {
+        "matches": 17,
+        "innings": 0,
+        "runs": 0,
+        "average": null,
+        "strike_rate": null
+      }
+    },
+    {
+      "rank": 8,
+      "player": "Rasikh Salam",
+      "team": "RCB",
+      "role": "Bowler",
+      "bowling": {
+        "matches": 12,
+        "innings": 12,
+        "overs": "42.5",
+        "runs_conceded": 405,
+        "wickets": 19,
+        "average": 21.32,
+        "economy": 9.46,
+        "strike_rate": null,
+        "best_bowling": "4/24",
+        "three_wkts": 3,
+        "five_wkts": 0
+      },
+      "batting": {
+        "matches": 12,
+        "innings": 0,
+        "runs": 0,
+        "average": null,
+        "strike_rate": null
+      }
+    },
+    {
+      "rank": 9,
+      "player": "Kartik Tyagi",
+      "team": "KKR",
+      "role": "Bowler",
+      "bowling": {
+        "matches": 13,
+        "innings": 13,
+        "overs": "51.0",
+        "runs_conceded": 498,
+        "wickets": 18,
+        "average": 27.67,
+        "economy": 9.76,
+        "strike_rate": null,
+        "best_bowling": "3/22",
+        "three_wkts": 2,
+        "five_wkts": 0
+      },
+      "batting": {
+        "matches": 13,
+        "innings": 0,
+        "runs": 0,
+        "average": null,
+        "strike_rate": null
+      }
+    },
+    {
+      "rank": 10,
+      "player": "Jason Holder",
+      "team": "GT",
+      "role": "All-rounder",
+      "bowling": {
+        "matches": 11,
+        "innings": 11,
+        "overs": "38.2",
+        "runs_conceded": 290,
+        "wickets": 17,
+        "average": 17.06,
+        "economy": 7.57,
+        "strike_rate": null,
+        "best_bowling": "4/24",
+        "three_wkts": 3,
+        "five_wkts": 0
+      },
+      "batting": {
+        "matches": 11,
+        "innings": 0,
+        "runs": 0,
+        "average": null,
+        "strike_rate": null
+      }
+    },
+    {
+      "rank": 11,
+      "player": "Prince Yadav",
+      "team": "LSG",
+      "role": "Bowler",
+      "bowling": {
+        "matches": 14,
+        "innings": 14,
+        "overs": "52.0",
+        "runs_conceded": 459,
+        "wickets": 16,
+        "average": 28.69,
+        "economy": 8.83,
+        "strike_rate": null,
+        "best_bowling": "3/32",
+        "three_wkts": 2,
+        "five_wkts": 0
+      },
+      "batting": {
+        "matches": 14,
+        "innings": 0,
+        "runs": 0,
+        "average": null,
+        "strike_rate": null
+      }
+    },
+    {
+      "rank": 12,
+      "player": "Prasidh Krishna",
+      "team": "GT",
+      "role": "Bowler",
+      "bowling": {
+        "matches": 12,
+        "innings": 12,
+        "overs": "39.0",
+        "runs_conceded": 407,
+        "wickets": 16,
+        "average": 25.44,
+        "economy": 10.44,
+        "strike_rate": null,
+        "best_bowling": "4/28",
+        "three_wkts": 2,
+        "five_wkts": 0
+      },
+      "batting": {
+        "matches": 12,
+        "innings": 0,
+        "runs": 0,
+        "average": null,
+        "strike_rate": null
+      }
+    },
+    {
+      "rank": 13,
+      "player": "Sunil Narine",
+      "team": "KKR",
+      "role": "All-rounder",
+      "bowling": {
+        "matches": 13,
+        "innings": 13,
+        "overs": "51.0",
+        "runs_conceded": 339,
+        "wickets": 15,
+        "average": 22.60,
+        "economy": 6.65,
+        "strike_rate": null,
+        "best_bowling": "2/26",
+        "three_wkts": 0,
+        "five_wkts": 0
+      },
+      "batting": {
+        "matches": 13,
+        "innings": 13,
+        "runs": 120,
+        "average": 10.0,
+        "strike_rate": 140.0
+      }
+    },
+    {
+      "rank": 14,
+      "player": "Sakib Hussain",
+      "team": "SRH",
+      "role": "Bowler",
+      "bowling": {
+        "matches": 11,
+        "innings": 11,
+        "overs": "42.0",
+        "runs_conceded": 397,
+        "wickets": 15,
+        "average": 26.47,
+        "economy": 9.45,
+        "strike_rate": null,
+        "best_bowling": "4/24",
+        "three_wkts": 1,
+        "five_wkts": 0
+      },
+      "batting": {
+        "matches": 11,
+        "innings": 0,
+        "runs": 0,
+        "average": null,
+        "strike_rate": null
+      }
+    },
+    {
+      "rank": 15,
+      "player": "Josh Hazlewood",
+      "team": "RCB",
+      "role": "Bowler",
+      "bowling": {
+        "matches": 13,
+        "innings": 13,
+        "overs": "51.3",
+        "runs_conceded": 494,
+        "wickets": 15,
+        "average": 32.93,
+        "economy": 9.59,
+        "strike_rate": null,
+        "best_bowling": "4/12",
+        "three_wkts": 1,
+        "five_wkts": 0
+      },
+      "batting": {
+        "matches": 13,
+        "innings": 0,
+        "runs": 0,
+        "average": null,
+        "strike_rate": null
+      }
+    }
+  ],
+  "additional_players": [
+    {
+      "player": "Yashasvi Jaiswal",
+      "team": "RR",
+      "role": "Batter",
+      "matches": 16,
+      "batting": {
+        "runs": 427,
+        "highest_score": 77,
+        "average": 26.69,
+        "strike_rate": 152.00,
+        "fours": 52,
+        "sixes": 18,
+        "fifties": 3,
+        "hundreds": 0,
+        "ducks": 1
+      },
+      "bowling": {
+        "wickets": 0,
+        "economy": null,
+        "balls_bowled": 0
+      }
+    },
+    {
+      "player": "Rinku Singh",
+      "team": "KKR",
+      "role": "Batter",
+      "matches": 3,
+      "batting": {
+        "runs": 68,
+        "highest_score": 35,
+        "average": 68.00,
+        "strike_rate": 147.83,
+        "fours": 8,
+        "sixes": 1,
+        "fifties": 0,
+        "hundreds": 0
+      },
+      "bowling": {
+        "wickets": 0,
+        "economy": null,
+        "balls_bowled": 0
+      }
+    },
+    {
+      "player": "Tilak Varma",
+      "team": "MI",
+      "role": "Batter",
+      "matches": 14,
+      "batting": {
+        "runs": 359,
+        "highest_score": 101,
+        "average": 25.64,
+        "strike_rate": 145.00,
+        "fours": 29,
+        "sixes": 17,
+        "fifties": 1,
+        "hundreds": 1
+      },
+      "bowling": {
+        "wickets": 0,
+        "economy": null,
+        "balls_bowled": 0
+      }
+    },
+    {
+      "player": "Travis Head",
+      "team": "SRH",
+      "role": "Batter",
+      "matches": 15,
+      "batting": {
+        "runs": 410,
+        "highest_score": 89,
+        "average": 27.33,
+        "strike_rate": 162.10,
+        "fours": 38,
+        "sixes": 22,
+        "fifties": 2,
+        "hundreds": 0
+      },
+      "bowling": {
+        "wickets": 1,
+        "economy": 7.00,
+        "balls_bowled": 6,
+        "runs_conceded": 7
+      }
+    },
+    {
+      "player": "Finn Allen",
+      "team": "KKR",
+      "role": "Wicketkeeper-Batter",
+      "matches": 11,
+      "batting": {
+        "runs": 384,
+        "highest_score": 95,
+        "average": 34.90,
+        "strike_rate": 214.11,
+        "fours": 25,
+        "sixes": 35,
+        "fifties": 2,
+        "hundreds": 0
+      },
+      "bowling": {
+        "wickets": 0,
+        "economy": null,
+        "balls_bowled": 0
+      }
+    },
+    {
+      "player": "Angkrish Raghuvanshi",
+      "team": "KKR",
+      "role": "Batter",
+      "matches": 12,
+      "batting": {
+        "runs": 422,
+        "highest_score": "82*",
+        "average": 42.20,
+        "strike_rate": 146.52,
+        "fours": 40,
+        "sixes": 19,
+        "fifties": 5,
+        "hundreds": 0
+      },
+      "bowling": {
+        "wickets": 0,
+        "economy": null,
+        "balls_bowled": 0
+      }
+    },
+    {
+      "player": "Priyansh Arya",
+      "team": "PBKS",
+      "role": "Batter",
+      "matches": 14,
+      "batting": {
+        "runs": 340,
+        "highest_score": 88,
+        "average": 24.29,
+        "strike_rate": 211.62,
+        "fours": 30,
+        "sixes": 24,
+        "fifties": 2,
+        "hundreds": 0
+      },
+      "bowling": {
+        "wickets": 0,
+        "economy": null,
+        "balls_bowled": 0
+      }
+    },
+    {
+      "player": "Sanju Samson",
+      "team": "CSK",
+      "role": "Wicketkeeper-Batter",
+      "matches": 14,
+      "batting": {
+        "runs": 477,
+        "highest_score": 115,
+        "average": 34.10,
+        "strike_rate": 165.00,
+        "fours": 52,
+        "sixes": 24,
+        "fifties": 1,
+        "hundreds": 2
+      },
+      "bowling": {
+        "wickets": 0,
+        "economy": null,
+        "balls_bowled": 0
+      }
+    },
+    {
+      "player": "Ruturaj Gaikwad",
+      "team": "CSK",
+      "role": "Batter",
+      "matches": 14,
+      "batting": {
+        "runs": 420,
+        "highest_score": 78,
+        "average": 30.00,
+        "strike_rate": 135.00,
+        "fours": 45,
+        "sixes": 12,
+        "fifties": 3,
+        "hundreds": 0
+      },
+      "bowling": {
+        "wickets": 0,
+        "economy": null,
+        "balls_bowled": 0
+      }
+    },
+    {
+      "player": "Suryakumar Yadav",
+      "team": "MI",
+      "role": "Batter",
+      "matches": 12,
+      "batting": {
+        "runs": 380,
+        "highest_score": 85,
+        "average": 31.67,
+        "strike_rate": 158.00,
+        "fours": 38,
+        "sixes": 18,
+        "fifties": 3,
+        "hundreds": 0
+      },
+      "bowling": {
+        "wickets": 0,
+        "economy": null,
+        "balls_bowled": 0
+      }
+    },
+    {
+      "player": "Hardik Pandya",
+      "team": "MI",
+      "role": "All-rounder",
+      "matches": 10,
+      "batting": {
+        "runs": 245,
+        "highest_score": 52,
+        "average": 24.50,
+        "strike_rate": 155.00,
+        "fours": 20,
+        "sixes": 14,
+        "fifties": 1,
+        "hundreds": 0
+      },
+      "bowling": {
+        "wickets": 8,
+        "economy": 9.50,
+        "balls_bowled": 138,
+        "runs_conceded": 146
+      }
+    },
+    {
+      "player": "Ravindra Jadeja",
+      "team": "RR",
+      "role": "All-rounder",
+      "matches": 14,
+      "batting": {
+        "runs": 380,
+        "highest_score": "66*",
+        "average": 66.50,
+        "strike_rate": 155.00,
+        "fours": 32,
+        "sixes": 16,
+        "fifties": 2,
+        "hundreds": 0
+      },
+      "bowling": {
+        "wickets": 12,
+        "economy": 8.20,
+        "balls_bowled": 240,
+        "runs_conceded": 328
+      }
+    },
+    {
+      "player": "Jasprit Bumrah",
+      "team": "MI",
+      "role": "Bowler",
+      "matches": 12,
+      "batting": {
+        "runs": 15,
+        "average": null,
+        "strike_rate": null
+      },
+      "bowling": {
+        "wickets": 12,
+        "economy": 8.70,
+        "balls_bowled": 270,
+        "runs_conceded": 392
+      }
+    },
+    {
+      "player": "MS Dhoni",
+      "team": "CSK",
+      "role": "Wicketkeeper-Batter",
+      "matches": 10,
+      "batting": {
+        "runs": 185,
+        "highest_score": "42*",
+        "average": 37.00,
+        "strike_rate": 148.00,
+        "fours": 16,
+        "sixes": 10,
+        "fifties": 0,
+        "hundreds": 0
+      },
+      "bowling": {
+        "wickets": 0,
+        "economy": null,
+        "balls_bowled": 0
+      }
+    },
+    {
+      "player": "Ravi Bishnoi",
+      "team": "RR",
+      "role": "Bowler",
+      "matches": 14,
+      "batting": {
+        "runs": 10,
+        "average": null,
+        "strike_rate": null
+      },
+      "bowling": {
+        "wickets": 12,
+        "economy": 8.50,
+        "balls_bowled": 280,
+        "runs_conceded": 397
+      }
+    },
+    {
+      "player": "Avesh Khan",
+      "team": "RR",
+      "role": "Bowler",
+      "matches": 12,
+      "batting": {
+        "runs": 20,
+        "average": null,
+        "strike_rate": null
+      },
+      "bowling": {
+        "wickets": 14,
+        "economy": 9.10,
+        "balls_bowled": 240,
+        "runs_conceded": 364
+      }
+    },
+    {
+      "player": "Riyan Parag",
+      "team": "RR",
+      "role": "All-rounder",
+      "matches": 14,
+      "batting": {
+        "runs": 220,
+        "highest_score": 55,
+        "average": 18.33,
+        "strike_rate": 140.00,
+        "fours": 18,
+        "sixes": 12,
+        "fifties": 1,
+        "hundreds": 0
+      },
+      "bowling": {
+        "wickets": 2,
+        "economy": 9.80,
+        "balls_bowled": 42,
+        "runs_conceded": 68
+      }
+    },
+    {
+      "player": "Shardul Thakur",
+      "team": "MI",
+      "role": "All-rounder",
+      "matches": 10,
+      "batting": {
+        "runs": 85,
+        "highest_score": 28,
+        "average": 17.00,
+        "strike_rate": 155.00,
+        "fours": 8,
+        "sixes": 5
+      },
+      "bowling": {
+        "wickets": 10,
+        "economy": 9.80,
+        "balls_bowled": 186,
+        "runs_conceded": 304
+      }
+    },
+    {
+      "player": "Deepak Chahar",
+      "team": "MI",
+      "role": "Bowler",
+      "matches": 8,
+      "batting": {
+        "runs": 30,
+        "average": null,
+        "strike_rate": null
+      },
+      "bowling": {
+        "wickets": 9,
+        "economy": 9.20,
+        "balls_bowled": 156,
+        "runs_conceded": 239
+      }
+    },
+    {
+      "player": "Prithvi Shaw",
+      "team": "DC",
+      "role": "Batter",
+      "matches": 2,
+      "batting": {
+        "runs": 25,
+        "highest_score": 15,
+        "average": 12.50,
+        "strike_rate": 120.00,
+        "fours": 3,
+        "sixes": 1
+      },
+      "bowling": {
+        "wickets": 0,
+        "economy": null,
+        "balls_bowled": 0
+      }
+    },
+    {
+      "player": "Manish Pandey",
+      "team": "KKR",
+      "role": "Batter",
+      "matches": 8,
+      "batting": {
+        "runs": 195,
+        "highest_score": 52,
+        "average": 27.86,
+        "strike_rate": 132.00,
+        "fours": 20,
+        "sixes": 6,
+        "fifties": 1
+      },
+      "bowling": {
+        "wickets": 0,
+        "economy": null,
+        "balls_bowled": 0
+      }
+    },
+    {
+      "player": "David Miller",
+      "team": "DC",
+      "role": "Batter",
+      "matches": 12,
+      "batting": {
+        "runs": 285,
+        "highest_score": 62,
+        "average": 32.00,
+        "strike_rate": 148.00,
+        "fours": 22,
+        "sixes": 14,
+        "fifties": 2
+      },
+      "bowling": {
+        "wickets": 0,
+        "economy": null,
+        "balls_bowled": 0
+      }
+    },
+    {
+      "player": "Nicholas Pooran",
+      "team": "LSG",
+      "role": "Wicketkeeper-Batter",
+      "matches": 12,
+      "batting": {
+        "runs": 310,
+        "highest_score": 72,
+        "average": 28.18,
+        "strike_rate": 165.00,
+        "fours": 24,
+        "sixes": 18,
+        "fifties": 2
+      },
+      "bowling": {
+        "wickets": 0,
+        "economy": null,
+        "balls_bowled": 0
+      }
+    },
+    {
+      "player": "Glenn Maxwell",
+      "team": "PBKS",
+      "role": "All-rounder",
+      "matches": 10,
+      "batting": {
+        "runs": 210,
+        "highest_score": 48,
+        "average": 21.00,
+        "strike_rate": 150.00,
+        "fours": 18,
+        "sixes": 12,
+        "fifties": 0
+      },
+      "bowling": {
+        "wickets": 4,
+        "economy": 9.80,
+        "balls_bowled": 90,
+        "runs_conceded": 147
+      }
+    },
+    {
+      "player": "Trent Boult",
+      "team": "MI",
+      "role": "Bowler",
+      "matches": 12,
+      "batting": {
+        "runs": 25,
+        "average": null,
+        "strike_rate": null
+      },
+      "bowling": {
+        "wickets": 14,
+        "economy": 8.90,
+        "balls_bowled": 264,
+        "runs_conceded": 392
+      }
+    },
+    {
+      "player": "Pat Cummins",
+      "team": "SRH",
+      "role": "All-rounder",
+      "matches": 10,
+      "batting": {
+        "runs": 120,
+        "highest_score": 29,
+        "average": 15.00,
+        "strike_rate": 150.00,
+        "fours": 8,
+        "sixes": 9
+      },
+      "bowling": {
+        "wickets": 14,
+        "economy": 9.30,
+        "balls_bowled": 228,
+        "runs_conceded": 353
+      }
+    },
+    {
+      "player": "Andre Russell",
+      "team": "KKR",
+      "role": "All-rounder",
+      "notes": "Retired from IPL after 2025 season. Did not play IPL 2026.",
+      "matches": 0,
+      "batting": {
+        "runs": 0,
+        "note": "Retired from IPL"
+      },
+      "bowling": {
+        "wickets": 0,
+        "note": "Retired from IPL"
+      }
+    },
+    {
+      "player": "Quinton de Kock",
+      "team": "MI",
+      "role": "Wicketkeeper-Batter",
+      "matches": 8,
+      "batting": {
+        "runs": 264,
+        "highest_score": "123*",
+        "average": 66.00,
+        "strike_rate": 175.00,
+        "fours": 24,
+        "sixes": 16,
+        "fifties": 1,
+        "hundreds": 1
+      },
+      "bowling": {
+        "wickets": 0,
+        "economy": null,
+        "balls_bowled": 0
+      }
+    },
+    {
+      "player": "Faf du Plessis",
+      "team": "DC",
+      "role": "Batter",
+      "matches": 12,
+      "batting": {
+        "runs": 320,
+        "highest_score": 78,
+        "average": 29.09,
+        "strike_rate": 140.00,
+        "fours": 30,
+        "sixes": 14,
+        "fifties": 2
+      },
+      "bowling": {
+        "wickets": 0,
+        "economy": null,
+        "balls_bowled": 0
+      }
+    },
+    {
+      "player": "Dinesh Karthik",
+      "team": "RCB",
+      "role": "Wicketkeeper-Batter",
+      "matches": 8,
+      "batting": {
+        "runs": 150,
+        "highest_score": "35*",
+        "average": 30.00,
+        "strike_rate": 155.00,
+        "fours": 14,
+        "sixes": 7,
+        "fifties": 0
+      },
+      "bowling": {
+        "wickets": 0,
+        "economy": null,
+        "balls_bowled": 0
+      }
+    },
+    {
+      "player": "Robin Uthappa",
+      "role": "Batter",
+      "notes": "Did not play in IPL 2026. Retired from IPL.",
+      "matches": 0,
+      "batting": {
+        "runs": 0,
+        "note": "Not active in IPL 2026"
+      },
+      "bowling": {
+        "wickets": 0
+      }
+    }
+  ]
+}
