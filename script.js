@@ -2650,7 +2650,7 @@ const computeSimilarity = (tspnPlayer, iplPlayers, roleOverride) => {
         dist += weights[stat] * diff * diff;
       }
       const d = Math.sqrt(dist);
-      return { player: ipl, distance: d, similarity: Math.max(0, Math.min(1, 1 - d / 3)) };
+      return { player: ipl, distance: d, similarity: 1 / (1 + d) };
     })
     .sort((a, b) => a.distance - b.distance);
 
