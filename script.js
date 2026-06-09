@@ -507,6 +507,92 @@ const renderHome = () => {
       )
     );
   }
+  renderPedestal();
+};
+
+const renderPedestal = () => {
+  const container = document.getElementById("home-pedestal");
+  if (!container) return;
+  if (!players.length || !Object.keys(ratings).length) {
+    container.innerHTML = "";
+    return;
+  }
+
+  const ranked = [...players]
+    .map((p) => {
+      const r = ratings[p.name];
+      const overall = r ? (r.batting + r.bowling) / 2 : 0;
+      return { ...p, overall };
+    })
+    .sort((a, b) => b.overall - a.overall)
+    .slice(0, 3);
+
+  container.innerHTML = "";
+  const pedestal = document.createElement("div");
+  pedestal.className = "pedestal";
+
+  const places = [
+    { rank: 2, label: "2nd", cls: "pedestal-2nd" },
+    { rank: 1, label: "1st", cls: "pedestal-1st" },
+    { rank: 3, label: "3rd", cls: "pedestal-3rd" },
+  ];
+
+  for (const place of places) {
+    const player = ranked[place.rank - 1];
+    if (!player) continue;
+
+    const spot = document.createElement("div");
+    spot.className = `pedestal-spot ${place.cls}`;
+
+    const card = document.createElement("div");
+    card.className = "pedestal-player";
+
+    if (place.rank === 1) {
+      const crown = document.createElement("div");
+      crown.className = "pedestal-crown";
+      crown.textContent = "👑";
+      card.appendChild(crown);
+    }
+
+    const rankBadge = document.createElement("div");
+    rankBadge.className = "pedestal-rank";
+    rankBadge.textContent = place.rank;
+    card.appendChild(rankBadge);
+
+    const avatar = document.createElement("div");
+    avatar.className = "pedestal-avatar";
+    avatar.textContent = player.name.charAt(0).toUpperCase();
+    card.appendChild(avatar);
+
+    const name = document.createElement("div");
+    name.className = "pedestal-name";
+    name.textContent = formatPlayerDisplayName(player.name);
+    card.appendChild(name);
+
+    const rating = document.createElement("div");
+    rating.className = "pedestal-rating";
+    rating.textContent = formatRating(player.overall);
+    card.appendChild(rating);
+
+    const stats = document.createElement("div");
+    stats.className = "pedestal-stats";
+    stats.innerHTML = `
+      <span>Runs <strong>${player.runs}</strong></span>
+      <span>Wkts <strong>${player.wickets}</strong></span>
+    `;
+    card.appendChild(stats);
+
+    spot.appendChild(card);
+
+    const block = document.createElement("div");
+    block.className = "pedestal-block";
+    block.textContent = place.label;
+    spot.appendChild(block);
+
+    pedestal.appendChild(spot);
+  }
+
+  container.appendChild(pedestal);
 };
 
 const renderPlayers = () => {
