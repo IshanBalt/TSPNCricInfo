@@ -1343,40 +1343,6 @@ const initCompare = () => {
 };
 
 // --- Profiles page: per-player trends and radar ---
-const ensureProfilesNav = () => {
-  const nav = document.querySelector(".nav");
-  if (!nav) return;
-  const links = Array.from(nav.querySelectorAll("a"));
-  const exists = links.some((a) => {
-    const href = a.getAttribute("href") || "";
-    const txt = (a.textContent || "").trim().toLowerCase();
-    return href.endsWith("profiles.html") || txt === "profiles";
-  });
-  if (exists) return;
-  const a = document.createElement("a");
-  a.className = "nav-link";
-  a.href = "profiles.html";
-  a.textContent = "Profiles";
-  nav.appendChild(a);
-};
-
-const ensureNrrNav = () => {
-  const nav = document.querySelector(".nav");
-  if (!nav) return;
-  const links = Array.from(nav.querySelectorAll("a"));
-  const exists = links.some((a) => {
-    const href = a.getAttribute("href") || "";
-    const txt = (a.textContent || "").trim().toLowerCase();
-    return href.endsWith("nrr.html") || txt === "nrr";
-  });
-  if (exists) return;
-  const a = document.createElement("a");
-  a.className = "nav-link";
-  a.href = "nrr.html";
-  a.textContent = "NRR";
-  nav.appendChild(a);
-};
-
 const findHeaderKey = (hdr, regex) => {
   const idx = hdr.findIndex((h) => regex.test(h));
   return idx === -1 ? null : hdr[idx].toLowerCase().replace(/\s+/g, "_");
@@ -1634,7 +1600,6 @@ const updateProfileCharts = (playerName) => {
 };
 
 const initProfiles = () => {
-  ensureProfilesNav();
   // Ensure games are available: try sessionStorage fallback if not loaded via XLSX
   if ((!games || games.length === 0) && typeof sessionStorage !== "undefined") {
     const stored = sessionStorage.getItem("tspnGames");
@@ -2774,23 +2739,6 @@ const renderEquivCard = (tspnPlayer, container) => {
   });
 };
 
-const ensureEquivalentsNav = () => {
-  const nav = document.querySelector(".nav");
-  if (!nav) return;
-  const links = Array.from(nav.querySelectorAll("a"));
-  const exists = links.some((a) => {
-    const href = a.getAttribute("href") || "";
-    const txt = (a.textContent || "").trim().toLowerCase();
-    return href.endsWith("equivalents.html") || txt === "equivalents";
-  });
-  if (exists) return;
-  const a = document.createElement("a");
-  a.className = "nav-link";
-  a.href = "equivalents.html";
-  a.textContent = "Equivalents";
-  nav.appendChild(a);
-};
-
 const renderEquivalents = async () => {
   const container = document.getElementById("equivalents-container");
   const status = document.getElementById("equivalents-status");
@@ -2875,9 +2823,6 @@ document.addEventListener("DOMContentLoaded", () => {
   initTheme();
   loadStoredData();
   initAccessGate();
-  ensureProfilesNav();
-  ensureNrrNav();
-  ensureEquivalentsNav();
   setupThemeToggle();
   const page = document.body.dataset.page;
 
