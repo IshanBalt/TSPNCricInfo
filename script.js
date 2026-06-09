@@ -750,7 +750,7 @@ const computeBattingRating = (player) => {
   const srScore = Math.min(player.strikeRate / 180, 1) * 5;
 
   return clampRating(avgScore + srScore);
-};ss
+};
 
 
 /*const computeBowlingRating = (player) => {
