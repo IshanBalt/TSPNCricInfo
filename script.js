@@ -2602,6 +2602,8 @@ const loadIplPlayers = async () => {
   }
 };
 
+const capitalize = (s) => s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
+
 const detectRole = (player) => {
   const bowlingWorkload = player.ballsBowled || 0;
   const battingWorkload = player.ballsFaced || 0;
@@ -2692,7 +2694,7 @@ const appendEquivCard = (tspnPlayer, result, container) => {
 
   const tag = document.createElement("div");
   tag.className = "equiv-role-tag";
-  tag.textContent = result.player.role || detectRole(result.player);
+  tag.textContent = capitalize(result.player.role || detectRole(result.player));
   card.appendChild(tag);
 
   const rows = buildEquivRows(tspnPlayer, result);
@@ -2826,10 +2828,10 @@ const renderEquivalents = async () => {
     if (result) {
       tr.innerHTML = `
         <td><strong>${formatPlayerDisplayName(player.name)}</strong></td>
-        <td>${detectRole(player)}</td>
+        <td>${capitalize(detectRole(player))}</td>
         <td><span class="pill pill-sm">${eqType}</span></td>
         <td>${result.player.name}</td>
-        <td>${result.player.role || detectRole(result.player)}</td>
+        <td>${capitalize(result.player.role || detectRole(result.player))}</td>
         <td>${(result.similarity * 100).toFixed(0)}%</td>
         <td>${result.player.runs}</td>
         <td>${formatDecimal(result.player.average)}</td>
@@ -2840,7 +2842,7 @@ const renderEquivalents = async () => {
     } else {
       tr.innerHTML = `
         <td><strong>${formatPlayerDisplayName(player.name)}</strong></td>
-        <td>${detectRole(player)}</td>
+        <td>${capitalize(detectRole(player))}</td>
         <td>${eqType}</td>
         <td colspan="8" style="color: #999;">No match found</td>
       `;
