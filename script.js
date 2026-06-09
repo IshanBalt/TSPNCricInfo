@@ -2632,7 +2632,10 @@ const computeSimilarity = (tspnPlayer, iplPlayers, roleOverride) => {
     std[stat] = Math.sqrt(variance) || 1;
   }
 
-  const normalize = (value, stat) => (transform(value, stat) - mean[stat]) / std[stat];
+  const normalize = (value, stat) => {
+    const z = (transform(value, stat) - mean[stat]) / std[stat];
+    return Math.max(-3, Math.min(3, z));
+  };
 
   const tspnNorm = {};
   for (const stat of stats) tspnNorm[stat] = normalize(tspnPlayer[stat], stat);
