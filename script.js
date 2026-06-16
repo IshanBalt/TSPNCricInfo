@@ -1076,13 +1076,53 @@ const initTimeline = () => {
 };
 
 const renderTimelinePage = () => {
-  initTimeline();
   const playerSelect = document.getElementById("timeline-player-select");
-  if (playerSelect && playerSelect.options.length > 1) {
-    playerSelect.value = playerSelect.options[1].value;
-    const event = new Event("change");
-    playerSelect.dispatchEvent(event);
-  }
+  if (!playerSelect) return;
+
+  const initTimelineWithRetry = () => {
+    const allPlayers = [...new Set([...players, ...Object.values(ratings).flatMap((r) => Object.keys(r))])];
+    
+    if (allPlayers.length === 0) {
+      setTimeout(initTimelineWithRetry, 100);
+      return;
+    }
+
+    playerSelect.innerHTML = '<option value="">Select a player...</option>';
+    allPlayers.forEach((player) => {
+      const option = document.createElement("option");
+      option.value = player;
+      option.textContent = formatPlayerDisplayName(player);
+      playerSelect.appendChild(option);
+    });
+
+    playerSelect.addEventListener("change", (e) => {
+      const playerName = e.target.value;
+      if (playerName) {
+        const career = processPlayerCareerData(playerName);
+        career.milestones = generateMilestones(career);
+        renderTimeline(career);
+      } else {
+        const container = document.getElementById("timeline-container");
+        if (container) {
+          container.innerHTML = `
+            <div class="timeline-empty-state">
+              <div class="timeline-icon">📈</div>
+              <h3>Select a player to view their journey timeline</h3>
+              <p>Watch their career evolve from first game to today</p>
+            </div>
+          `;
+        }
+      }
+    });
+
+    if (playerSelect.options.length > 1) {
+      playerSelect.value = playerSelect.options[1].value;
+      const event = new Event("change");
+      playerSelect.dispatchEvent(event);
+    }
+  };
+
+  initTimelineWithRetry();
 };
 
 const renderPlayers = () => {
