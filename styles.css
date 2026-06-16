@@ -1587,6 +1587,343 @@ body.access-locked footer {
   color: var(--tspn-accent);
 }
 
+/* --- Timeline page --- */
+.timeline-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 1rem;
+  text-align: center;
+  opacity: 0.8;
+}
+
+.timeline-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+  opacity: 0.6;
+}
+
+.timeline-empty-state h3 {
+  margin-bottom: 0.5rem;
+  color: var(--tspn-text);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.timeline-empty-state p {
+  color: var(--tspn-text-muted);
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+.timeline-header-card {
+  margin-bottom: 1.5rem;
+}
+
+.timeline-stats-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.summary-stat {
+  background: var(--tspn-surface-2);
+  border: 1px solid var(--tspn-border);
+  border-radius: 0.75rem;
+  padding: 0.75rem;
+  text-align: center;
+  transition: transform 0.2s ease;
+}
+
+.summary-stat:hover {
+  transform: translateY(-2px);
+}
+
+.summary-label {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--tspn-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 0.25rem;
+}
+
+.summary-value {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--tspn-text);
+}
+
+.timeline-visualization {
+  position: relative;
+  padding: 2rem 1rem;
+  background: var(--tspn-surface);
+  border: 1px solid var(--tspn-border);
+  border-radius: 1rem;
+}
+
+.timeline-axis {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100%;
+  z-index: 1;
+}
+
+.timeline-markers {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  transform: translateY(-50%);
+  display: flex;
+  justify-content: space-between;
+  padding: 0 1rem;
+  font-size: 0.75rem;
+  color: var(--tspn-text-muted);
+}
+
+.timeline-progress {
+  position: relative;
+  height: 150px;
+  display: flex;
+  align-items: flex-end;
+  gap: 2rem;
+  padding: 0 2rem;
+  z-index: 2;
+}
+
+.timeline-runs-track,
+.timeline-wickets-track {
+  flex: 1;
+  position: relative;
+  height: 100%;
+  background: linear-gradient(to top, var(--tspn-border), transparent);
+  border-radius: 0.5rem;
+  min-width: 40px;
+}
+
+.timeline-runs-bar,
+.timeline-wickets-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--tspn-accent);
+  border-radius: 0.25rem 0.25rem 0 0;
+  transition: height 0.5s ease;
+  min-height: 2px;
+  width: 100%;
+}
+
+.timeline-wickets-bar {
+  background: var(--tspn-gold);
+}
+
+.timeline-legend {
+  display: flex;
+  justify-content: center;
+  gap: 2rem;
+  margin-top: 1.5rem;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.legend-color {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+}
+
+.runs-color {
+  background: var(--tspn-accent);
+}
+
+.wickets-color {
+  background: var(--tspn-gold);
+}
+
+.timeline-games-card {
+  grid-column: span 2;
+}
+
+.timeline-games-list {
+  max-height: 400px;
+  overflow-y: auto;
+  padding: 0.5rem;
+}
+
+.timeline-game-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem;
+  border: 1px solid var(--tspn-border);
+  border-radius: 0.5rem;
+  margin-bottom: 0.5rem;
+  transition: background-color 0.2s ease;
+}
+
+.timeline-game-item:hover {
+  background: var(--tspn-surface-2);
+}
+
+.game-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.game-name {
+  font-weight: 600;
+  color: var(--tspn-text);
+}
+
+.game-season {
+  font-size: 0.875rem;
+  color: var(--tspn-text-muted);
+}
+
+.game-stats {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.stat-item {
+  background: var(--tspn-accent-soft);
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.timeline-milestones-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+.milestone-item {
+  display: flex;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--tspn-border);
+  border-radius: 0.75rem;
+  background: var(--tspn-surface);
+  transition: all 0.2s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.milestone-item.reached {
+  background: linear-gradient(to right, var(--tspn-accent-soft), transparent);
+  border-color: var(--tspn-accent);
+}
+
+.milestone-item.reached::before {
+  content: "✓";
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--tspn-accent);
+}
+
+.milestone-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px var(--tspn-shadow);
+}
+
+.milestone-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  background: var(--tspn-surface-2);
+  border: 1px solid var(--tspn-border);
+  border-radius: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+}
+
+.milestone-info {
+  flex: 1;
+}
+
+.milestone-name {
+  font-size: 1rem;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+  color: var(--tspn-text);
+}
+
+.milestone-desc {
+  font-size: 0.875rem;
+  color: var(--tspn-text-muted);
+  margin-bottom: 0.75rem;
+}
+
+.milestone-achieved {
+  display: inline-block;
+  background: var(--tspn-accent);
+  color: white;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.progress-bar-bg {
+  height: 0.5rem;
+  background: var(--tspn-surface-2);
+  border-radius: 0.25rem;
+  overflow: hidden;
+  margin: 0.5rem 0;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background: var(--tspn-accent);
+  border-radius: 0.25rem;
+  transition: width 0.5s ease;
+}
+
+.progress-text {
+  font-size: 0.75rem;
+  color: var(--tspn-text-muted);
+}
+
+@media (max-width: 768px) {
+  .timeline-stats-summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .timeline-games-card {
+    grid-column: span 1;
+  }
+
+  .timeline-milestones-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .timeline-progress {
+    height: 120px;
+  }
+
+  .timeline-markers {
+    font-size: 0.7rem;
+  }
+}
+
 .oracle-layout {
   flex: 1;
   display: flex;

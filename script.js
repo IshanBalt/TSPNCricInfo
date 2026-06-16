@@ -680,6 +680,411 @@ Player count: ${summary.playerCount}`,
   return data?.choices?.[0]?.message?.content || "No recap generated.";
 };
 
+// Timeline functions
+const processPlayerCareerData = (playerName) => {
+  const activeGames = getLoadedGames();
+  const career = {
+    name: playerName,
+    games: [],
+    milestones: [],
+    careerStats: {
+      runs: 0,
+      wickets: 0,
+      average: 0,
+      strikeRate: 0,
+      economy: 0,
+      innings: 0,
+      bestPerformance: null,
+    },
+  };
+
+  activeGames.forEach((game) => {
+    const summary = summarizeSeasonGame(game);
+    const playerData = game.rows.find((row) => {
+      const rowName = extractGamePlayerName(row);
+      return rowName && formatPlayerDisplayName(rowName) === playerName;
+    });
+
+    if (!playerData) return;
+
+    const runs = readSeasonNumber(playerData, [/^runs?$/, /runs?_scored/i, /batting.*runs/i]);
+    const wickets = readSeasonNumber(playerData, [/^wickets?$/, /^wkts?$/, /wickets?_taken/i]);
+    const ballsFaced = readSeasonNumber(playerData, [/^balls?_?faced$/i, /batting.*balls/i]);
+    const ballsBowled = readSeasonNumber(playerData, [/^balls?_?bowled$/i, /bowling.*balls/i]);
+    const runsGiven = readSeasonNumber(playerData, [/^runs?_?given$/i, /bowling.*runs/i]);
+
+    const gameRecord = {
+      name: summary.name,
+      season: summary.season,
+      runs: runs || 0,
+      wickets: wickets || 0,
+      ballsFaced: ballsFaced || 0,
+      ballsBowled: ballsBowled || 0,
+      runsGiven: runsGiven || 0,
+      innings: (runs > 0 ? 1 : 0) + (wickets > 0 ? 1 : 0),
+      date: game.name || `Game ${career.games.length + 1}`,
+    };
+
+    career.games.push(gameRecord);
+
+    career.careerStats.runs += gameRecord.runs;
+    career.careerStats.wickets += gameRecord.wickets;
+    career.careerStats.innings += gameRecord.innings;
+    career.careerStats.ballsFaced += gameRecord.ballsFaced;
+    career.careerStats.ballsBowled += gameRecord.ballsBowled;
+    career.careerStats.runsGiven += gameRecord.runsGiven;
+
+    if (!career.careerStats.bestPerformance || gameRecord.runs > career.careerStats.bestPerformance.runs) {
+      career.careerStats.bestPerformance = {
+        type: "batting",
+        value: gameRecord.runs,
+        game: gameRecord.name,
+        date: gameRecord.date,
+      };
+    }
+    if (!career.careerStats.bestPerformance || gameRecord.wickets > career.careerStats.bestPerformance.wickets) {
+      career.careerStats.bestPerformance = {
+        type: "bowling",
+        value: gameRecord.wickets,
+        game: gameRecord.name,
+        date: gameRecord.date,
+      };
+    }
+  });
+
+  if (career.careerStats.innings > 0) {
+    career.careerStats.average = career.careerStats.runs / career.careerStats.innings;
+    career.careerStats.strikeRate = career.careerStats.runs > 0 ? (career.careerStats.runs / career.careerStats.ballsFaced) * 100 : 0;
+    career.careerStats.economy = career.careerStats.ballsBowled > 0 ? (career.careerStats.runsGiven / career.careerStats.ballsBowled) * 6 : 0;
+  }
+
+  career.games.sort((a, b) => a.season.localeCompare(b.season) || a.name.localeCompare(b.name));
+
+  return career;
+};
+
+const generateMilestones = (career) => {
+  const milestones = [];
+  const totalRuns = career.careerStats.runs;
+  const totalWickets = career.careerStats.wickets;
+  const avgRuns = career.careerStats.average;
+  const strkRate = career.careerStats.strikeRate;
+  const econ = career.careerStats.economy;
+
+  const milestonesConfig = [
+    {
+      name: "First runs",
+      value: 1,
+      type: "runs",
+      icon: "⚾",
+      description: "Scored first runs in career",
+    },
+    {
+      name: "50 runs",
+      value: 50,
+      type: "runs",
+      icon: "🏏",
+      description: "Reached 50 career runs",
+    },
+    {
+      name: "100 runs",
+      value: 100,
+      type: "runs",
+      icon: "🏏",
+      description: "Reached 100 career runs",
+    },
+    {
+      name: "500 runs",
+      value: 500,
+      type: "runs",
+      icon: "🏏",
+      description: "Reached 500 career runs",
+    },
+    {
+      name: "1000 runs",
+      value: 1000,
+      type: "runs",
+      icon: "🏏",
+      description: "Reached 1000 career runs",
+    },
+    {
+      name: "First wicket",
+      value: 1,
+      type: "wickets",
+      icon: "🏆",
+      description: "Took first wicket",
+    },
+    {
+      name: "10 wickets",
+      value: 10,
+      type: "wickets",
+      icon: "🏆",
+      description: "Reached 10 career wickets",
+    },
+    {
+      name: "30 wickets",
+      value: 30,
+      type: "wickets",
+      icon: "🏆",
+      description: "Reached 30 career wickets",
+    },
+    {
+      name: "50 wickets",
+      value: 50,
+      type: "wickets",
+      icon: "🏆",
+      description: "Reached 50 career wickets",
+    },
+    {
+      name: "Best batting average",
+      value: 50,
+      type: "average",
+      icon: "📊",
+      description: "Reached 50.00 batting average",
+    },
+    {
+      name: "Best strike rate",
+      value: 150,
+      type: "strikeRate",
+      icon: "⚡",
+      description: "Reached 150.00 strike rate",
+    },
+    {
+      name: "Best economy",
+      value: 4.5,
+      type: "economy",
+      icon: "💧",
+      description: "Reached 4.50 economy",
+    },
+  ];
+
+  milestonesConfig.forEach((milestone) => {
+    const reached = career.careerStats[milestone.type] >= milestone.value;
+    let progress = 0;
+    if (milestone.type === "runs") progress = Math.min((totalRuns / milestone.value) * 100, 100);
+    else if (milestone.type === "wickets") progress = Math.min((totalWickets / milestone.value) * 100, 100);
+    else if (milestone.type === "average") progress = Math.min((avgRuns / milestone.value) * 100, 100);
+    else if (milestone.type === "strikeRate") progress = Math.min((strkRate / milestone.value) * 100, 100);
+    else if (milestone.type === "economy") progress = Math.min((milestone.value / econ) * 100, 100);
+
+    milestones.push({
+      ...milestone,
+      reached,
+      progress: Math.round(progress),
+      remaining: Math.max(0, milestone.value - career.careerStats[milestone.type]),
+    });
+  });
+
+  return milestones.sort((a, b) => a.value - b.value);
+};
+
+const renderTimeline = (career) => {
+  const container = document.getElementById("timeline-container");
+  if (!container) return;
+
+  container.innerHTML = "";
+
+  const headerCard = document.createElement("div");
+  headerCard.className = "card timeline-header-card";
+  headerCard.innerHTML = `
+    <div class="card-header">
+      <div>
+        <div class="card-kicker">Career Overview</div>
+        <h3 class="card-title">${career.name}</h3>
+      </div>
+      <div class="timeline-stats-summary">
+        <div class="summary-stat">
+          <span class="summary-label">Runs</span>
+          <span class="summary-value">${career.careerStats.runs}</span>
+        </div>
+        <div class="summary-stat">
+          <span class="summary-label">Wickets</span>
+          <span class="summary-value">${career.careerStats.wickets}</span>
+        </div>
+        <div class="summary-stat">
+          <span class="summary-label">Average</span>
+          <span class="summary-value">${career.careerStats.average.toFixed(2)}</span>
+        </div>
+        <div class="summary-stat">
+          <span class="summary-label">Strike Rate</span>
+          <span class="summary-value">${career.careerStats.strikeRate.toFixed(2)}</span>
+        </div>
+        <div class="summary-stat">
+          <span class="summary-label">Economy</span>
+          <span class="summary-value">${career.careerStats.economy.toFixed(2)}</span>
+        </div>
+      </div>
+    </div>
+  `;
+  container.appendChild(headerCard);
+
+  const timelineSection = document.createElement("div");
+  timelineSection.className = "timeline-section";
+
+  const timelineChart = document.createElement("div");
+  timelineChart.className = "chart-card";
+  timelineChart.innerHTML = `
+    <div class="chart-header">
+      <h3>Career Progression</h3>
+      <span class="chart-subtitle">Runs and wickets over time</span>
+    </div>
+    <div class="timeline-visualization">
+      <div class="timeline-axis">
+        <div class="timeline-markers">
+          <span>Season 1</span>
+          <span>Season 2</span>
+          <span>Season 3</span>
+          <span>Season 4</span>
+          <span>Season 5</span>
+        </div>
+      </div>
+      <div class="timeline-progress">
+        <div class="timeline-runs-track">
+          <div class="timeline-runs-bar" id="timeline-runs-bar"></div>
+        </div>
+        <div class="timeline-wickets-track">
+          <div class="timeline-wickets-bar" id="timeline-wickets-bar"></div>
+        </div>
+      </div>
+      <div class="timeline-legend">
+        <div class="legend-item">
+          <div class="legend-color runs-color"></div>
+          <span>Runs (${career.careerStats.runs})</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-color wickets-color"></div>
+          <span>Wickets (${career.careerStats.wickets})</span>
+        </div>
+      </div>
+    </div>
+  `;
+  timelineSection.appendChild(timelineChart);
+  container.appendChild(timelineSection);
+
+  const gamesSection = document.createElement("div");
+  gamesSection.className = "chart-card timeline-games-card";
+  gamesSection.innerHTML = `
+    <div class="chart-header">
+      <h3>Game History</h3>
+      <span class="chart-subtitle">Individual game performances</span>
+    </div>
+    <div class="timeline-games-list" id="timeline-games-list">
+      ${career.games.map((game, index) => `
+        <div class="timeline-game-item">
+          <div class="game-info">
+            <span class="game-name">${game.name}</span>
+            <span class="game-season">Season ${game.season}</span>
+          </div>
+          <div class="game-stats">
+            <span class="stat-item">R ${game.runs}</span>
+            <span class="stat-item">W ${game.wickets}</span>
+            <span class="stat-item">I ${game.innings}</span>
+          </div>
+        </div>
+      `).join("")}
+    </div>
+  `;
+  container.appendChild(gamesSection);
+
+  const milestonesSection = document.createElement("div");
+  milestonesSection.className = "chart-card timeline-milestones-card";
+  const incompleteMilestones = career.milestones.filter((m) => !m.reached);
+  milestonesSection.innerHTML = `
+    <div class="chart-header">
+      <h3>Career Milestones</h3>
+      <span class="chart-subtitle">Goals and achievements</span>
+    </div>
+    <div class="timeline-milestones-grid">
+      ${career.milestones.map((milestone) => `
+        <div class="milestone-item ${milestone.reached ? "reached" : ""}">
+          <div class="milestone-icon">
+            <span>${milestone.icon}</span>
+          </div>
+          <div class="milestone-info">
+            <h4 class="milestone-name">${milestone.name}</h4>
+            <p class="milestone-desc">${milestone.description}</p>
+            ${milestone.reached
+                ? `
+                  <div class="milestone-achieved">✓ Achieved</div>
+                `
+                : `
+                  <div class="milestone-progress">
+                    <div class="progress-bar-bg">
+                      <div class="progress-bar-fill" style="width: ${milestone.progress}%"></div>
+                    </div>
+                    <span class="progress-text">${milestone.progress}% (${milestone.remaining} remaining)</span>
+                  </div>
+                `}
+          </div>
+        </div>
+      `).join("")}
+    </div>
+  `;
+  container.appendChild(milestonesSection);
+
+  if (career.games.length > 0) {
+    const maxRuns = Math.max(...career.games.map((g) => g.runs));
+    const maxWickets = Math.max(...career.games.map((g) => g.wickets));
+
+    const runsBar = document.getElementById("timeline-runs-bar");
+    const wicketsBar = document.getElementById("timeline-wickets-bar");
+
+    if (runsBar && maxRuns > 0) {
+      const runsPercentage = Math.min((maxRuns / Math.max(...career.games.map((g) => g.runs || 1))) * 100, 100);
+      runsBar.style.height = `${runsPercentage}%`;
+      runsBar.title = `${career.games[0].runs} runs (Season ${career.games[0].season})`;
+    }
+
+    if (wicketsBar && maxWickets > 0) {
+      const wicketsPercentage = Math.min((maxWickets / Math.max(...career.games.map((g) => g.wickets || 1))) * 100, 100);
+      wicketsBar.style.height = `${wicketsPercentage}%`;
+      wicketsBar.title = `${career.games[0].wickets} wickets (Season ${career.games[0].season})`;
+    }
+  }
+};
+
+const initTimeline = () => {
+  const playerSelect = document.getElementById("timeline-player-select");
+  const allPlayers = [...new Set([...players, ...Object.values(ratings).flatMap((r) => Object.keys(r))])];
+
+  allPlayers.forEach((player) => {
+    const option = document.createElement("option");
+    option.value = player;
+    option.textContent = formatPlayerDisplayName(player);
+    playerSelect.appendChild(option);
+  });
+
+  playerSelect.addEventListener("change", (e) => {
+    const playerName = e.target.value;
+    if (playerName) {
+      const career = processPlayerCareerData(playerName);
+      career.milestones = generateMilestones(career);
+      renderTimeline(career);
+    } else {
+      const container = document.getElementById("timeline-container");
+      if (container) {
+        container.innerHTML = `
+          <div class="timeline-empty-state">
+            <div class="timeline-icon">📈</div>
+            <h3>Select a player to view their journey timeline</h3>
+            <p>Watch their career evolve from first game to today</p>
+          </div>
+        `;
+      }
+    }
+  });
+};
+
+const renderTimelinePage = () => {
+  initTimeline();
+  const playerSelect = document.getElementById("timeline-player-select");
+  if (playerSelect && playerSelect.options.length > 1) {
+    playerSelect.value = playerSelect.options[1].value;
+    const event = new Event("change");
+    playerSelect.dispatchEvent(event);
+  }
+};
+
 const renderPlayers = () => {
   const tableBody = document.querySelector("#players-table tbody");
   if (tableBody) {
@@ -3087,6 +3492,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (page === "oracle") {
       initOracle();
     }
+    if (page === "timeline") {
+      renderTimelinePage();
+    }
   };
 
   const init = async () => {
@@ -3096,6 +3504,13 @@ document.addEventListener("DOMContentLoaded", () => {
       console.error(error);
     }
     if (page === "home") {
+      try {
+        await loadGamesData();
+      } catch (error) {
+        console.error(error);
+      }
+    }
+    if (page === "timeline") {
       try {
         await loadGamesData();
       } catch (error) {

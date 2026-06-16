@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TSPN Cricinfo | Player Journey Timeline</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Sans:wght@300;400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  </head>
+  <body data-page="timeline">
+    <header class="site-header">
+      <div class="brand">
+        <span class="brand-mark">TSPN</span>
+        <div class="brand-text">
+          <span class="brand-title">Cricinfo</span>
+          <span class="brand-tag">Journey timeline</span>
+        </div>
+      </div>
+      <nav class="nav">
+        <a class="nav-link" href="index.html">Home</a>
+        <a class="nav-link" href="players.html">Players</a>
+        <a class="nav-link" href="records.html">Records</a>
+        <a class="nav-link" href="ratings.html">Ratings</a>
+        <a class="nav-link" href="compare.html">Compare</a>
+        <a class="nav-link" href="games.html">Games</a>
+        <a class="nav-link" href="seasons.html">Seasons</a>
+        <a class="nav-link" href="simulation.html">Simulation</a>
+        <a class="nav-link" href="profiles.html">Profiles</a>
+        <a class="nav-link" href="nrr.html">NRR</a>
+        <a class="nav-link" href="equivalents.html">Equivalents</a>
+        <a class="nav-link" href="oracle.html">Oracle</a>
+      </nav>
+      <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">🌙</button>
+    </header>
+
+    <main>
+      <section class="section">
+        <div class="section-header">
+          <h1>Player Journey Timeline</h1>
+          <p>Track career progression, milestones, and performance trends over time.</p>
+        </div>
+
+        <div class="band">
+          <div class="compare-selectors">
+            <select id="timeline-player-select" class="compare-select">
+              <option value="">Select a player...</option>
+            </select>
+          </div>
+
+          <div class="timeline-container" id="timeline-container">
+            <div class="timeline-empty-state">
+              <div class="timeline-icon">📈</div>
+              <h3>Select a player to view their journey timeline</h3>
+              <p>Watch their career evolve from first game to today</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>Made for the TSPN community. Data source: Ichijo Premier League tracker.</p>
+    </footer>
+
+    <script src="script.js"></script>
+  </body>
+</html>
